@@ -1,0 +1,56 @@
+PANDUAN MENGGANTI ALAMAT WEBSITE
+=================================
+Dari  http://localhost:8080
+Menjadi  http://anyap-toko-sembako.test
+
+(Untuk Windows. Alamat web tidak boleh memakai spasi, jadi dipakai tanda hubung.)
+
+
+LANGKAH-LANGKAH
+---------------
+1. Klik Start, ketik "Notepad", klik kanan -> Run as administrator -> Yes.
+2. Di Notepad: File -> Open, tempel alamat ini di kolom nama file lalu Enter:
+       C:\Windows\System32\drivers\etc\hosts
+   (Jika file tidak terlihat, ubah pilihan di kanan bawah menjadi "All files".)
+3. Di baris paling bawah, tambahkan satu baris:
+       127.0.0.1 anyap-toko-sembako.test
+4. File -> Save. Tutup Notepad.
+5. Buka config.properties (di folder toko-anyap-file) dengan Notepad biasa.
+   Ubah baris 2:   web.port=8080   menjadi   web.port=80   lalu Save.
+6. Pastikan Apache XAMPP mati, jalankan jalankan.bat.
+7. Buka  http://anyap-toko-sembako.test  (awali dengan http://)
+8. Login: anyap / anyap123
+
+
+MENGEMBALIKAN KE ALAMAT SEMULA
+------------------------------
+Buka file hosts lagi (Notepad sebagai Administrator), hapus baris
+"127.0.0.1 anyap-toko-sembako.test", simpan. Lalu ubah web.port di
+config.properties kembali ke 8080. Alamat kembali ke  http://localhost:8080
+
+
+JIKA ADA MASALAH
+----------------
+* "GAGAL: port 80 sedang dipakai program lain"
+  Matikan Apache di XAMPP. Jika tetap gagal, cari program pemakai port 80:
+  buka Command Prompt (Administrator), ketik:  netstat -ano | findstr :80
+  lalu cek nomor PID-nya di Task Manager -> tab Details. (IIS/World Wide Web
+  Publishing juga sering memakai port 80.)
+  Jalan keluar lain: biarkan web.port=8080 dan buka
+  http://anyap-toko-sembako.test:8080
+
+* Browser malah mencari di Google
+  Ketik lengkap dengan  http://  di depan alamat.
+
+* "Site can't be reached" / tidak ditemukan
+  - Pastikan jalankan.bat masih terbuka dan tidak menampilkan "GAGAL".
+  - Tutup lalu buka lagi browser-nya.
+  - Buka Command Prompt, ketik:  ipconfig /flushdns
+  - Antivirus kadang memblokir perubahan file hosts: izinkan, atau pakai
+    cara manual.
+
+* Ingin nama lain (mis. tokoanyap.test)
+  Ganti nama di baris hosts (serta tulisan di src\toko\Aplikasi.java baris 49).
+  Gunakan akhiran .test.
+
+Catatan: perubahan ini hanya berlaku di komputer ini.
