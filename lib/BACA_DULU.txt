@@ -1,0 +1,8 @@
+Taruh file driver MySQL di folder ini: mysql-connector-j-8.x.x.jar
+
+Cara mendapatkannya:
+1. Buka https://dev.mysql.com/downloads/connector/j/
+2. Pada "Select Operating System" pilih "Platform Independent", lalu unduh yang ZIP.
+3. Ekstrak ZIP-nya, ambil file mysql-connector-j-8.x.x.jar, lalu salin ke folder lib ini.
+
+Folder ini boleh kosong jika config.properties memakai penyimpanan=file (tanpa database).

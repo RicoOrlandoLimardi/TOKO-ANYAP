@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 540" role="img" aria-label="Maskot karung Anyap">
+  <ellipse cx="250" cy="508" rx="185" ry="20" fill="#24140B"/>
+  <g stroke="#5B3A24" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M205 462 V500 H172" fill="none"/>
+    <path d="M300 462 V500 H333" fill="none"/>
+    <path d="M148 345 C108 340 96 305 108 272" fill="none"/>
+    <circle cx="108" cy="252" r="18" fill="#F2DFB9" stroke-width="9"/>
+    <path d="M370 335 Q392 352 410 338" fill="none"/>
+    <path d="M182 158 C142 238 122 330 126 408 C129 470 190 500 252 500 C318 500 378 470 381 408 C385 330 366 238 330 158 Z" fill="#F2DFB9"/>
+    <path d="M180 160 L162 104 Q184 116 206 100 L229 70 L252 102 L278 102 L301 70 L324 100 Q346 116 368 104 L350 160 Z" fill="#F7E8C6" stroke-width="10"/>
+    <rect x="166" y="150" width="198" height="42" rx="20" fill="#F2A541" stroke-width="10"/>
+  </g>
+  <g fill="#3B2418">
+    <ellipse cx="222" cy="252" rx="12" ry="17"/><ellipse cx="288" cy="252" rx="12" ry="17"/>
+  </g>
+  <circle cx="226" cy="245" r="4.5" fill="#fff"/><circle cx="292" cy="245" r="4.5" fill="#fff"/>
+  <ellipse cx="186" cy="286" rx="23" ry="14" fill="#EDA593"/><ellipse cx="324" cy="286" rx="23" ry="14" fill="#EDA593"/>
+  <path d="M232 282 Q255 278 278 282 Q268 312 255 312 Q242 312 232 282 Z" fill="#A5473A" stroke="#5B3A24" stroke-width="6" stroke-linejoin="round"/>
+  <rect x="198" y="352" width="114" height="46" rx="11" fill="#5B3A24"/>
+  <text x="255" y="387" text-anchor="middle" font-family="Inter,Segoe UI,Arial,sans-serif" font-weight="800" font-size="27" fill="#fff" letter-spacing="1">ANYAP</text>
+  <circle cx="420" cy="322" r="46" fill="#FFC453" stroke="#5B3A24" stroke-width="10"/>
+  <text x="420" y="336" text-anchor="middle" font-family="Inter,Segoe UI,Arial,sans-serif" font-weight="800" font-size="38" fill="#5B3A24">Rp</text>
+</svg>
