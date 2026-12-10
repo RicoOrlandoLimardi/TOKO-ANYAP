@@ -223,7 +223,7 @@ public final class Halaman {
          .append("<div class=\"field\"><label>ID Transaksi</label><div class=\"inp ro\">").append(e(Transaksi.idUntuk(Waktu.hariIni()))).append("</div></div>")
          .append("<div class=\"field\"><label>Nomor</label><div class=\"inp ro\">").append(nomorBaru).append("</div></div>")
          .append("<div class=\"field\"><label>Tanggal</label><div class=\"inp ro\">").append(Waktu.slash(Waktu.hariIni())).append("</div></div>")
-         .append("<div class=\"field\"><label>Metode Pembayaran</label><div class=\"inp ro\">Tunai (terkunci)</div></div></div>")
+         .append("<div class=\"field\"><label>Metode Pembayaran</label><div class=\"inp ro\">Tunai</div></div></div>")
          .append("<div class=\"field\" style=\"margin-bottom:18px\"><label for=\"uang\">Uang dari Pelanggan</label><div class=\"inp big").append(salah ? " err" : "")
          .append("\"><span class=\"pre\">Rp</span><input id=\"uang\" name=\"uang\" inputmode=\"numeric\" placeholder=\"0\" data-rupiah value=\"")
          .append(e(uang)).append("\" autofocus></div></div>")
