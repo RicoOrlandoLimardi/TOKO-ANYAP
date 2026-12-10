@@ -27,6 +27,11 @@ public final class Waktu {
         return d.getDayOfMonth() + " " + BULAN[d.getMonthValue() - 1].substring(0, 3) + " " + d.getYear();
     }
 
+    /** 261207 (tahun 2 angka, bulan, tanggal): dipakai sebagai bagian ID, mis. TRX-261207 */
+    public static String kode(LocalDate d) {
+        return String.format("%02d%02d%02d", d.getYear() % 100, d.getMonthValue(), d.getDayOfMonth());
+    }
+
     /** 03/12/2026 */
     public static String slash(LocalDate d) {
         return String.format("%02d/%02d/%d", d.getDayOfMonth(), d.getMonthValue(), d.getYear());

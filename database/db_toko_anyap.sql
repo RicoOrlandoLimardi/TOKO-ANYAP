@@ -9,20 +9,22 @@
 --   2. Klik tab "Impor" (Import), pilih file ini, lalu klik "Kirim" (Go)
 --   Database dan tabel dibuat otomatis, jadi tidak perlu membuat database dulu.
 --
--- Isi database: 3 tabel + 1 view
+-- Isi database: 3 tabel (user.id_user = PK, dipakai sebagai FK di transaksi dan pengeluaran)
 --   user        -> akun login (Pemilik Toko)
 --   transaksi   -> uang masuk dari pelanggan (class Transaksi / turunannya Pemasukan)
 --   pengeluaran -> uang keluar untuk keperluan toko atau pribadi (class Pengeluaran, berdiri sendiri)
---   rekap_keuangan (VIEW) -> class RekapKeuangan: DIHITUNG dari transaksi + pengeluaran,
+--   (tidak ada tabel rekap_keuangan) -> class RekapKeuangan: DIHITUNG dari transaksi + pengeluaran,
 --                            tidak disimpan sebagai data sendiri supaya angkanya selalu cocok.
 --                            laba/rugi = pemasukan - pengeluaran TOKO (pribadi di luar laba rugi).
 --
--- Format ID : TRX-yyyyMMdd-nnn (transaksi), PGT-yyyyMMdd-nnn (pengeluaran toko),
---             PGP-yyyyMMdd-nnn (pengeluaran pribadi). Nomor urut nnn mulai 001 tiap hari,
---             dihitung terpisah per jenis. Contoh: PGP-20261205-001 = pengeluaran pribadi pertama 5 Desember 2026
+-- Format ID : dua kolom. "ID" memuat jenis dan tanggal (yyMMdd), "nomor" = urutan pada hari itu (1, 2, 3, ...).
+--             TRX-yyMMdd (transaksi), PGT-yyMMdd (pengeluaran toko), PGP-yyMMdd (pengeluaran pribadi).
+--             Nomor pengeluaran satu urutan per hari (toko dan pribadi digabung). Pasangan (ID, nomor) tidak pernah kembar.
+--             Contoh: id PGP-261205 + nomor 2 = pengeluaran ke-2 pada 5 Desember 2026, jenis pribadi.
 --
--- CATATAN: strukturnya berubah dari versi sebelumnya (kolom jenis, view baru). Impor ulang
---          akan menghapus data lama dan mengisi data contoh yang baru.
+-- CATATAN: strukturnya berubah dari versi sebelumnya (ID + nomor, kolom keterangan di transaksi). Impor ulang
+--          akan menghapus data lama dan mengisi data contoh yang baru. Ingin menyimpan data lama? Jalankan
+--          database/migrasi_id_nomor.sql (bukan file ini).
 -- ---------------------------------------------------------------------------
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
@@ -35,7 +37,7 @@ CREATE DATABASE IF NOT EXISTS `db_toko_anyap`
 USE `db_toko_anyap`;
 
 -- Hapus objek lama supaya file ini aman diimpor ulang
-DROP VIEW  IF EXISTS `rekap_keuangan`;
+DROP VIEW  IF EXISTS `rekap_keuangan`;  -- sisa versi lama; sekarang tidak ada tabel/view rekap
 DROP VIEW  IF EXISTS `laba_rugi_harian`;
 DROP TABLE IF EXISTS `pengeluaran`;
 DROP TABLE IF EXISTS `transaksi`;
@@ -46,26 +48,31 @@ DROP TABLE IF EXISTS `user`;
 -- password_hash = hash PBKDF2 dari class Sandi (Java), bukan teks polos
 -- ---------------------------------------------------------------------------
 CREATE TABLE `user` (
-  `username`      varchar(20)  NOT NULL,
+  `id_user`       int          NOT NULL AUTO_INCREMENT,
+  `username`      varchar(20)  NOT NULL COMMENT 'nama untuk login (unik)',
   `nama`          varchar(60)  NOT NULL,
   `password_hash` varchar(255) NOT NULL COMMENT 'hash PBKDF2 (class Sandi di Java)',
-  PRIMARY KEY (`username`)
+  PRIMARY KEY (`id_user`),
+  UNIQUE KEY `uq_user_username` (`username`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- ---------------------------------------------------------------------------
 -- Tabel transaksi  (Pemasukan = Transaksi: uang yang DITERIMA dari pelanggan, tunai)
 -- ---------------------------------------------------------------------------
 CREATE TABLE `transaksi` (
-  `id_transaksi`      varchar(20)   NOT NULL COMMENT 'TRX-yyyyMMdd-nnn',
-  `username`          varchar(20)   NOT NULL,
+  `id_transaksi`      varchar(20)   NOT NULL COMMENT 'TRX-yyMMdd (sama untuk satu hari)',
+  `nomor`             int           NOT NULL COMMENT 'urutan transaksi pada hari itu: 1, 2, 3, ...',
+  `id_user`           int           NOT NULL,
   `tanggal`           date          NOT NULL,
   `waktu`             time          NOT NULL,
   `metode_pembayaran` varchar(20)   NOT NULL DEFAULT 'Tunai',
   `nominal`           decimal(12,0) NOT NULL,
-  PRIMARY KEY (`id_transaksi`),
+  `keterangan`        varchar(80)   NOT NULL DEFAULT '',
+  PRIMARY KEY (`id_transaksi`, `nomor`),
+  UNIQUE KEY `uq_transaksi_tanggal_nomor` (`tanggal`, `nomor`),
   KEY `idx_transaksi_tanggal` (`tanggal`),
-  KEY `idx_transaksi_user` (`username`),
-  CONSTRAINT `fk_transaksi_user` FOREIGN KEY (`username`) REFERENCES `user` (`username`)
+  KEY `idx_transaksi_user` (`id_user`),
+  CONSTRAINT `fk_transaksi_user` FOREIGN KEY (`id_user`) REFERENCES `user` (`id_user`)
     ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `ck_transaksi_nominal` CHECK (`nominal` > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -74,18 +81,20 @@ CREATE TABLE `transaksi` (
 -- Tabel pengeluaran  (uang keluar untuk keperluan toko / pribadi; berdiri sendiri)
 -- ---------------------------------------------------------------------------
 CREATE TABLE `pengeluaran` (
-  `id_pengeluaran` varchar(20)   NOT NULL COMMENT 'PGT-yyyyMMdd-nnn (toko) / PGP-yyyyMMdd-nnn (pribadi)',
-  `username`       varchar(20)   NOT NULL,
+  `id_pengeluaran` varchar(20)   NOT NULL COMMENT 'PGT-yyMMdd (toko) / PGP-yyMMdd (pribadi)',
+  `nomor`          int           NOT NULL COMMENT 'urutan pengeluaran pada hari itu (toko + pribadi satu urutan)',
+  `id_user`        int           NOT NULL,
   `tanggal`        date          NOT NULL,
   `nominal`        decimal(12,0) NOT NULL,
   `keterangan`     varchar(80)   NOT NULL,
   `jenis`          enum('TOKO','PRIBADI') NOT NULL COMMENT 'keperluan toko atau keperluan pribadi',
   `dibuat`         timestamp(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT 'urutan pencatatan',
-  PRIMARY KEY (`id_pengeluaran`),
+  PRIMARY KEY (`id_pengeluaran`, `nomor`),
+  UNIQUE KEY `uq_pengeluaran_tanggal_nomor` (`tanggal`, `nomor`),
   KEY `idx_pengeluaran_tanggal` (`tanggal`),
-  KEY `idx_pengeluaran_user` (`username`),
+  KEY `idx_pengeluaran_user` (`id_user`),
   KEY `idx_pengeluaran_jenis` (`jenis`),
-  CONSTRAINT `fk_pengeluaran_user` FOREIGN KEY (`username`) REFERENCES `user` (`username`)
+  CONSTRAINT `fk_pengeluaran_user` FOREIGN KEY (`id_user`) REFERENCES `user` (`id_user`)
     ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `ck_pengeluaran_nominal` CHECK (`nominal` > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -93,54 +102,26 @@ CREATE TABLE `pengeluaran` (
 -- ---------------------------------------------------------------------------
 -- Data user.  Akun demo: username = anyap, password = anyap123
 -- ---------------------------------------------------------------------------
-INSERT INTO `user` (`username`, `nama`, `password_hash`) VALUES
-('anyap', 'Anyap', 'pbkdf2$120000$//ayvq0vjz1SqZMLh6FxEA==$9iVl9PWU6Y1ceLXefGuL+EsAX/gQgVLyYE05w5dT2tc=');
+INSERT INTO `user` (`id_user`, `username`, `nama`, `password_hash`) VALUES
+(1, 'anyap', 'Anyap', 'pbkdf2$120000$//ayvq0vjz1SqZMLh6FxEA==$9iVl9PWU6Y1ceLXefGuL+EsAX/gQgVLyYE05w5dT2tc=');
 
 -- ---------------------------------------------------------------------------
 -- Data contoh transaksi (4 Desember 2026): lihat lewat Rekap Harian, pilih tanggal itu
 -- ---------------------------------------------------------------------------
-INSERT INTO `transaksi` (`id_transaksi`, `username`, `tanggal`, `waktu`, `metode_pembayaran`, `nominal`) VALUES
-('TRX-20261204-001', 'anyap', '2026-12-04', '08:10:00', 'Tunai',  50000),
-('TRX-20261204-002', 'anyap', '2026-12-04', '09:10:00', 'Tunai', 100000),
-('TRX-20261204-003', 'anyap', '2026-12-04', '10:10:00', 'Tunai',  20000),
-('TRX-20261204-004', 'anyap', '2026-12-04', '11:10:00', 'Tunai', 200000),
-('TRX-20261204-005', 'anyap', '2026-12-04', '12:10:00', 'Tunai',  75000);
+INSERT INTO `transaksi` (`id_transaksi`, `nomor`, `id_user`, `tanggal`, `waktu`, `metode_pembayaran`, `nominal`, `keterangan`) VALUES
+('TRX-261204', 1, 1, '2026-12-04', '08:10:00', 'Tunai',  50000, 'Pesanan brownies Bu Sari'),
+('TRX-261204', 2, 1, '2026-12-04', '09:10:00', 'Tunai', 100000, 'Kue ulang tahun'),
+('TRX-261204', 3, 1, '2026-12-04', '10:10:00', 'Tunai',  20000, 'Roti tawar'),
+('TRX-261204', 4, 1, '2026-12-04', '11:10:00', 'Tunai', 200000, 'Pesanan Pak Budi'),
+('TRX-261204', 5, 1, '2026-12-04', '12:10:00', 'Tunai',  75000, 'Penjualan siang');
 
 -- ---------------------------------------------------------------------------
 -- Data contoh pengeluaran (4 Desember 2026): 2 keperluan toko, 1 keperluan pribadi
 -- ---------------------------------------------------------------------------
-INSERT INTO `pengeluaran` (`id_pengeluaran`, `username`, `tanggal`, `nominal`, `keterangan`, `jenis`, `dibuat`) VALUES
-('PGT-20261204-001', 'anyap', '2026-12-04',  25000, 'Beli plastik kresek', 'TOKO',    '2026-12-04 09:00:00.001'),
-('PGP-20261204-001', 'anyap', '2026-12-04',  15000, 'Beli kopi',           'PRIBADI', '2026-12-04 09:00:00.002'),
-('PGT-20261204-002', 'anyap', '2026-12-04', 150000, 'Bayar listrik toko',  'TOKO',    '2026-12-04 09:00:00.003');
-
--- ---------------------------------------------------------------------------
--- View rekap_keuangan  (class RekapKeuangan)
--- laba_rugi          = total_pemasukan - pengeluaran_toko   (negatif = rugi)
--- sisa_setelah_pribadi = laba_rugi - pengeluaran_pribadi
--- ---------------------------------------------------------------------------
-CREATE VIEW `rekap_keuangan` AS
-SELECT
-  d.`tanggal`                                                         AS `tanggal`,
-  COALESCE(p.`total`, 0)                                              AS `total_pemasukan`,
-  COALESCE(k.`toko`, 0)                                               AS `pengeluaran_toko`,
-  COALESCE(k.`pribadi`, 0)                                            AS `pengeluaran_pribadi`,
-  COALESCE(p.`total`, 0) - COALESCE(k.`toko`, 0)                      AS `laba_rugi`,
-  COALESCE(p.`total`, 0) - COALESCE(k.`toko`, 0) - COALESCE(k.`pribadi`, 0) AS `sisa_setelah_pribadi`
-FROM (
-  SELECT `tanggal` FROM `transaksi`
-  UNION
-  SELECT `tanggal` FROM `pengeluaran`
-) AS d
-LEFT JOIN (
-  SELECT `tanggal`, SUM(`nominal`) AS `total` FROM `transaksi` GROUP BY `tanggal`
-) AS p ON p.`tanggal` = d.`tanggal`
-LEFT JOIN (
-  SELECT `tanggal`,
-         SUM(CASE WHEN `jenis` = 'TOKO'    THEN `nominal` ELSE 0 END) AS `toko`,
-         SUM(CASE WHEN `jenis` = 'PRIBADI' THEN `nominal` ELSE 0 END) AS `pribadi`
-  FROM `pengeluaran` GROUP BY `tanggal`
-) AS k ON k.`tanggal` = d.`tanggal`;
+INSERT INTO `pengeluaran` (`id_pengeluaran`, `nomor`, `id_user`, `tanggal`, `nominal`, `keterangan`, `jenis`, `dibuat`) VALUES
+('PGT-261204', 1, 1, '2026-12-04',  25000, 'Beli plastik kresek', 'TOKO',    '2026-12-04 09:00:00.001'),
+('PGP-261204', 2, 1, '2026-12-04',  15000, 'Beli kopi',           'PRIBADI', '2026-12-04 09:00:00.002'),
+('PGT-261204', 3, 1, '2026-12-04', 150000, 'Bayar listrik toko',  'TOKO',    '2026-12-04 09:00:00.003');
 
 SET FOREIGN_KEY_CHECKS = 1;
 
@@ -149,8 +130,12 @@ SET FOREIGN_KEY_CHECKS = 1;
 -- ---------------------------------------------------------------------------
 --   Login (cari akun, lalu password dicek di Java oleh Sandi.cocok):
 --     SELECT * FROM user WHERE username = 'anyap';
---   Laba rugi satu hari:
---     SELECT * FROM rekap_keuangan WHERE tanggal = '2026-12-04';
+--   Rekap/laba rugi satu hari (TIDAK ada tabel rekap_keuangan; dihitung dari transaksi + pengeluaran):
+--     SELECT
+--       (SELECT COALESCE(SUM(nominal),0) FROM transaksi WHERE tanggal='2026-12-04') AS total_pemasukan,
+--       (SELECT COALESCE(SUM(nominal),0) FROM pengeluaran WHERE tanggal='2026-12-04' AND jenis='TOKO') AS pengeluaran_toko,
+--       (SELECT COALESCE(SUM(nominal),0) FROM pengeluaran WHERE tanggal='2026-12-04' AND jenis='PRIBADI') AS pengeluaran_pribadi;
+--     laba_rugi = total_pemasukan - pengeluaran_toko
 --   Daftar transaksi satu hari:
---     SELECT id_transaksi, waktu, nominal FROM transaksi WHERE tanggal = '2026-12-04' ORDER BY waktu;
+--     SELECT id_transaksi, nomor, waktu, keterangan, nominal FROM transaksi WHERE tanggal = '2026-12-04' ORDER BY nomor;
 -- ---------------------------------------------------------------------------

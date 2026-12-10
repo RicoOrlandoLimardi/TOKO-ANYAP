@@ -173,6 +173,7 @@ public class Aplikasi {
                 case "/pengeluaran": pengeluaran(r); break;
                 case "/hapus": konfirmasiHapus(r); break;
                 case "/rekap": rekap(r); break;
+                case "/ekspor": ekspor(r); break;
                 case "/laba-rugi":   // alamat lama, sekarang digabung ke Rekap Harian
                 case "/saldo": alihkan(r, r.q("tgl").matches("\\d{4}-\\d{2}-\\d{2}") ? "/rekap?tgl=" + r.q("tgl") : "/rekap"); break;
                 default: html(r, 404, "<p>Halaman tidak ditemukan. <a href=\"/\">Kembali</a></p>");
@@ -241,22 +242,33 @@ public class Aplikasi {
         html(r, 200, Halaman.beranda(r.sesi, minggu));
     }
 
+    /** Nomor baris dari form / alamat. 0 jika kosong atau salah. */
+    private static int nomor(String s) {
+        try { return Math.max(0, Integer.parseInt(s.trim())); } catch (Exception e) { return 0; }
+    }
+
+    private static String ket(String s) {
+        String k = s.trim();
+        return k.length() > 80 ? k.substring(0, 80) : k;
+    }
+
     private void transaksi(Req r) throws Exception {
         if (r.metode.equals("POST")) {
             String aksi = r.f("aksi");
+            String id = Transaksi.idUntuk(Waktu.hariIni());
             if (aksi.equals("hapus")) {
-                String id = r.f("id");
-                if (db.hapusTransaksi(id, Waktu.hariIni())) { r.sesi.setPesan(id + " dihapus", false); }
+                int no = nomor(r.f("nomor"));
+                if (db.hapusTransaksi(no, Waktu.hariIni())) { r.sesi.setPesan(id + " nomor " + no + " dihapus", false); }
                 else { r.sesi.setPesan("Data tidak ditemukan atau bukan data hari ini.", true); }
                 alihkan(r, "/transaksi");
                 return;
             }
             if (aksi.equals("ubah")) {
-                String id = r.f("id");
+                int no = nomor(r.f("nomor"));
                 long n = Uang.baca(r.f("uang"));
                 if (n <= 0) { r.sesi.setPesan("Uang dari pelanggan harus lebih dari 0.", true); }
                 else if (n > Uang.MAKS) { r.sesi.setPesan("Nominal terlalu besar.", true); }
-                else if (db.ubahTransaksi(id, n, Waktu.hariIni())) { r.sesi.setPesan(id + " diubah menjadi " + Uang.rupiah(n), false); }
+                else if (db.ubahTransaksi(no, n, ket(r.f("keterangan")), Waktu.hariIni())) { r.sesi.setPesan(id + " nomor " + no + " diubah menjadi " + Uang.rupiah(n), false); }
                 else { r.sesi.setPesan("Data tidak ditemukan atau bukan data hari ini.", true); }
                 alihkan(r, "/transaksi");
                 return;
@@ -266,51 +278,47 @@ public class Aplikasi {
                 String galat = null;
                 if (n <= 0) { galat = "Uang dari pelanggan harus lebih dari 0."; }
                 else if (n > Uang.MAKS) { galat = "Nominal terlalu besar."; }
-                if (galat != null) { tampilTransaksi(r, r.f("uang"), galat); return; }
-                Pemasukan p = r.sesi.user.catatTransaksi(db, n);
-                r.sesi.setPesan(p.getIdTransaksi() + " tersimpan: " + Uang.rupiah(n), false);
+                if (galat != null) { tampilTransaksi(r, r.f("uang"), r.f("keterangan"), galat); return; }
+                Pemasukan p = r.sesi.user.catatTransaksi(db, n, ket(r.f("keterangan")));
+                r.sesi.setPesan(p.getIdTransaksi() + " nomor " + p.getNomor() + " tersimpan: " + Uang.rupiah(n), false);
                 alihkan(r, "/transaksi");
                 return;
             }
             alihkan(r, "/transaksi");
             return;
         }
-        tampilTransaksi(r, "", null);
+        tampilTransaksi(r, "", "", null);
     }
 
-    private void tampilTransaksi(Req r, String uang, String galat) throws Exception {
-        RekapKeuangan h = db.rekap(Waktu.hariIni());
-        List<Pemasukan> daftar = new java.util.ArrayList<>(h.getPemasukan());
-        java.util.Collections.reverse(daftar);
-        html(r, 200, Halaman.transaksi(r.sesi, db.idTransaksiBerikut(Waktu.hariIni()), daftar, uang, galat));
+    private void tampilTransaksi(Req r, String uang, String ket, String galat) throws Exception {
+        RekapKeuangan h = db.rekap(Waktu.hariIni());   // urut dari Nomor 1 ke bawah
+        html(r, 200, Halaman.transaksi(r.sesi, db.nomorTransaksiBerikut(Waktu.hariIni()), h.getPemasukan(), uang, ket, galat));
     }
 
     private void pengeluaran(Req r) throws Exception {
         if (r.metode.equals("POST")) {
             String aksi = r.f("aksi");
             if (aksi.equals("hapus")) {
-                String id = r.f("id");
-                if (db.hapusPengeluaran(id, Waktu.hariIni())) { r.sesi.setPesan(id + " dihapus", false); }
+                int no = nomor(r.f("nomor"));
+                if (db.hapusPengeluaran(no, Waktu.hariIni())) { r.sesi.setPesan("Pengeluaran nomor " + no + " dihapus", false); }
                 else { r.sesi.setPesan("Data tidak ditemukan atau bukan data hari ini.", true); }
                 alihkan(r, "/pengeluaran");
                 return;
             }
             if (aksi.equals("ubah")) {
-                String id = r.f("id");
+                int no = nomor(r.f("nomor"));
                 long n = Uang.baca(r.f("nominal"));
-                String ket = r.f("keterangan").trim();
-                if (ket.length() > 80) { ket = ket.substring(0, 80); }
+                String ket = ket(r.f("keterangan"));
                 if (n <= 0 || ket.isEmpty()) { r.sesi.setPesan("Nominal dan keterangan wajib diisi.", true); }
                 else if (n > Uang.MAKS) { r.sesi.setPesan("Nominal terlalu besar.", true); }
-                else if (db.ubahPengeluaran(id, n, ket, Waktu.hariIni())) { r.sesi.setPesan(id + " diubah menjadi " + Uang.rupiah(n), false); }
+                else if (db.ubahPengeluaran(no, n, ket, Waktu.hariIni())) { r.sesi.setPesan("Pengeluaran nomor " + no + " diubah menjadi " + Uang.rupiah(n), false); }
                 else { r.sesi.setPesan("Data tidak ditemukan atau bukan data hari ini.", true); }
                 alihkan(r, "/pengeluaran");
                 return;
             }
             if (aksi.equals("simpan")) {
                 long n = Uang.baca(r.f("nominal"));
-                String ket = r.f("keterangan").trim();
-                if (ket.length() > 80) { ket = ket.substring(0, 80); }
+                String ket = ket(r.f("keterangan"));
                 JenisPengeluaran jenis = JenisPengeluaran.dari(r.f("jenis"));
                 String galat = null;
                 if (jenis == null) { galat = "Pilih jenis pengeluaran."; jenis = JenisPengeluaran.TOKO; }
@@ -318,7 +326,7 @@ public class Aplikasi {
                 else if (n > Uang.MAKS) { galat = "Nominal terlalu besar."; }
                 if (galat != null) { tampilPengeluaran(r, r.f("nominal"), r.f("keterangan"), jenis, galat); return; }
                 Pengeluaran p = r.sesi.user.catatPengeluaran(db, n, ket, jenis);
-                r.sesi.setPesan(p.getIdPengeluaran() + " tersimpan: " + Uang.rupiah(n), false);
+                r.sesi.setPesan(p.getIdPengeluaran() + " nomor " + p.getNomor() + " tersimpan: " + Uang.rupiah(n), false);
                 alihkan(r, "/pengeluaran");
                 return;
             }
@@ -330,26 +338,25 @@ public class Aplikasi {
 
     private void tampilPengeluaran(Req r, String nominal, String ket, JenisPengeluaran jenis, String galat) throws Exception {
         RekapKeuangan h = db.rekap(Waktu.hariIni());
-        List<Pengeluaran> balik = new java.util.ArrayList<>(h.getPengeluaran());
-        java.util.Collections.reverse(balik);
-        html(r, 200, Halaman.pengeluaran(r.sesi, db.idPengeluaranBerikut(JenisPengeluaran.TOKO, Waktu.hariIni()),
-                db.idPengeluaranBerikut(JenisPengeluaran.PRIBADI, Waktu.hariIni()), jenis,
-                new RekapKeuangan(h.getTanggal(), h.getPemasukan(), balik), nominal, ket, galat));
+        html(r, 200, Halaman.pengeluaran(r.sesi, db.nomorPengeluaranBerikut(Waktu.hariIni()), jenis, h, nominal, ket, galat));
     }
 
     private void konfirmasiHapus(Req r) throws Exception {
-        String jenis = r.q("jenis"), id = r.q("id");
+        String jenis = r.q("jenis");
+        int no = nomor(r.q("nomor"));
         RekapKeuangan h = db.rekap(Waktu.hariIni());
-        String uraian = null;
+        String uraian = null, id = null;
         if (jenis.equals("transaksi")) {
             for (Pemasukan p : h.getPemasukan()) {
-                if (p.getIdTransaksi().equals(id)) {
-                    uraian = "Jam " + Waktu.jam(p.getWaktu()) + ", uang diterima " + Uang.rupiah(p.getNominal()) + ".";
+                if (p.getNomor() == no) {
+                    id = p.getIdTransaksi();
+                    uraian = "Jam " + Waktu.jam(p.getWaktu()) + ", uang diterima " + Uang.rupiah(p.getNominal())
+                        + (p.getKeterangan().isEmpty() ? "" : " (" + p.getKeterangan() + ")") + ".";
                 }
             }
         } else if (jenis.equals("pengeluaran")) {
             for (Pengeluaran p : h.getPengeluaran()) {
-                if (p.getIdPengeluaran().equals(id)) { uraian = p.getKeterangan() + ", " + Uang.rupiah(p.getNominal()) + "."; }
+                if (p.getNomor() == no) { id = p.getIdPengeluaran(); uraian = p.getKeterangan() + ", " + Uang.rupiah(p.getNominal()) + "."; }
             }
         }
         if (uraian == null) {
@@ -357,7 +364,7 @@ public class Aplikasi {
             alihkan(r, jenis.equals("pengeluaran") ? "/pengeluaran" : "/transaksi");
             return;
         }
-        html(r, 200, Halaman.konfirmasiHapus(r.sesi, jenis, id, uraian));
+        html(r, 200, Halaman.konfirmasiHapus(r.sesi, jenis, no, id, uraian));
     }
 
     private void rekap(Req r) throws Exception {
@@ -367,6 +374,21 @@ public class Aplikasi {
             if (!d.isAfter(hari)) { tgl = d; }     // tanggal masa depan -> hari ini
         } catch (Exception ignore) { /* kosong / salah format -> hari ini */ }
         RekapKeuangan rk = db.rekap(tgl);
-        html(r, 200, Halaman.rekap(r.sesi, rk));
+        List<Integer> tahun = EksporExcel.tahunTersedia(db.semuaPemasukan(), db.semuaPengeluaran());
+        html(r, 200, Halaman.rekap(r.sesi, rk, tahun));
+    }
+
+    /** Unduh rekap sebagai file Excel: /ekspor?data=harian|bulanan|tahunan&tahun=2026 */
+    private void ekspor(Req r) throws Exception {
+        String mode = r.q("data");
+        if (!mode.equals("harian") && !mode.equals("tahunan")) { mode = "bulanan"; }
+        int tahun = Waktu.hariIni().getYear();
+        try {
+            int t = Integer.parseInt(r.q("tahun").trim());
+            if (t >= 2000 && t <= 2100) { tahun = t; }
+        } catch (Exception ignore) { /* kosong / salah -> tahun ini */ }
+        byte[] isi = EksporExcel.buat(mode, tahun, db.semuaPemasukan(), db.semuaPengeluaran());
+        r.ex.getResponseHeaders().set("Content-Disposition", "attachment; filename=\"" + EksporExcel.namaBerkas(mode, tahun) + "\"");
+        kirim(r, 200, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", isi);
     }
 }

@@ -2,7 +2,7 @@ package toko;
 
 /**
  * Jenis pengeluaran: keperluan toko (biaya usaha, mengurangi laba) atau keperluan pribadi (di luar laba rugi).
- * Awalan ID dibedakan: PGT-yyyyMMdd-nnn untuk toko, PGP-yyyyMMdd-nnn untuk pribadi.
+ * Awalan ID dibedakan: PGT-yyMMdd untuk toko, PGP-yyMMdd untuk pribadi.
  */
 public enum JenisPengeluaran {
     TOKO("toko", "Keperluan Toko", "Toko", "PGT"),
@@ -25,6 +25,9 @@ public enum JenisPengeluaran {
     public String getSingkat() { return singkat; }
     public String getAwalanId() { return awalanId; }
 
+    /** ID Pengeluaran untuk satu tanggal, mis. PGT-261207. */
+    public String idUntuk(java.time.LocalDate tgl) { return awalanId + "-" + Waktu.kode(tgl); }
+
     /** Membaca "toko" / "pribadi" (atau TOKO / PRIBADI dari database). Null jika tidak dikenal. */
     public static JenisPengeluaran dari(String s) {
         if (s == null) { return null; }
@@ -34,7 +37,7 @@ public enum JenisPengeluaran {
         return null;
     }
 
-    /** Dari awalan ID, mis. "PGP-20261205-001" -> PRIBADI. Null jika bukan format baru. */
+    /** Dari awalan ID, mis. "PGP-261205" -> PRIBADI. Null jika bukan format baru. */
     public static JenisPengeluaran dariId(String id) {
         for (JenisPengeluaran j : values()) {
             if (id.startsWith(j.awalanId + "-")) { return j; }

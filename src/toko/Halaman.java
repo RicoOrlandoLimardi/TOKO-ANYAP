@@ -100,27 +100,30 @@ public final class Halaman {
         return "<tr><td class=\"empty\" colspan=\"" + kolom + "\">" + e(teks) + "</td></tr>";
     }
 
-    /** Tombol Edit dan Hapus pada satu baris. Data baris dibawa lewat atribut data-* untuk mengisi popup (app.js). */
-    private static String tombolAksi(String jenis, String id, String... data) {
-        StringBuilder d = new StringBuilder(" data-id=\"" + e(id) + "\"");
+    /** Tombol Edit dan Hapus pada satu baris. Baris dikenali lewat Nomor (data hari ini). Data baris dibawa lewat atribut data-* untuk mengisi popup (app.js). */
+    private static String tombolAksi(String jenis, String idTampil, int nomor, String... data) {
+        StringBuilder d = new StringBuilder(" data-id=\"" + e(idTampil) + "\" data-nomor=\"" + nomor + "\"");
         for (int i = 0; i + 1 < data.length; i += 2) { d.append(" data-").append(data[i]).append("=\"").append(e(data[i + 1])).append("\""); }
-        return "<button type=\"button\" class=\"aksi-btn ed\" data-aksi=\"ubah\"" + d + " aria-label=\"Ubah " + e(id) + "\">Edit</button>"
-             + "<a class=\"aksi-btn hp\" data-aksi=\"hapus\" href=\"/hapus?jenis=" + jenis + "&amp;id=" + e(id) + "\"" + d
-             + " aria-label=\"Hapus " + e(id) + "\">Hapus</a>";
+        String nama = idTampil + " nomor " + nomor;
+        return "<button type=\"button\" class=\"aksi-btn ed\" data-aksi=\"ubah\"" + d + " aria-label=\"Ubah " + e(nama) + "\">Edit</button>"
+             + "<a class=\"aksi-btn hp\" data-aksi=\"hapus\" href=\"/hapus?jenis=" + jenis + "&amp;nomor=" + nomor + "\"" + d
+             + " aria-label=\"Hapus " + e(nama) + "\">Hapus</a>";
     }
 
-    private static String barisTrx(Pemasukan t, boolean denganHapus) {
-        return "<tr><td><b>" + e(t.getIdTransaksi()) + "</b></td><td>" + Waktu.jam(t.getWaktu()) + "</td><td class=\"r m\">"
-             + rp(t.getNominal()) + "</td>"
-             + (denganHapus ? "<td class=\"aksi\">" + tombolAksi("transaksi", t.getIdTransaksi(), "waktu", Waktu.jam(t.getWaktu()),
-                 "nominal", String.valueOf(t.getNominal()), "rp", rp(t.getNominal())) + "</td>" : "") + "</tr>";
+    private static String barisTrx(Pemasukan t, boolean lengkap) {
+        return "<tr><td><b>" + e(t.getIdTransaksi()) + "</b></td><td>" + t.getNomor() + "</td><td>" + Waktu.jam(t.getWaktu()) + "</td>"
+             + (lengkap ? "<td>" + e(t.getKeterangan()) + "</td>" : "")
+             + "<td class=\"r m\">" + rp(t.getNominal()) + "</td>"
+             + (lengkap ? "<td class=\"aksi\">" + tombolAksi("transaksi", t.getIdTransaksi(), t.getNomor(), "waktu", Waktu.jam(t.getWaktu()),
+                 "nominal", String.valueOf(t.getNominal()), "rp", rp(t.getNominal()), "ket", t.getKeterangan()) + "</td>" : "") + "</tr>";
     }
 
-    private static String tabelTrx(List<Pemasukan> daftar, boolean denganHapus, int maks) {
-        StringBuilder b = new StringBuilder("<table class=\"t-trx\"><tr><th>ID</th><th>Waktu</th><th class=\"r\">Uang diterima</th>"
-            + (denganHapus ? "<th class=\"aksi\"></th>" : "") + "</tr>");
-        if (daftar.isEmpty()) { b.append(kosong(denganHapus ? 4 : 3, "Belum ada transaksi hari ini")); }
-        for (int i = 0; i < daftar.size() && i < maks; i++) { b.append(barisTrx(daftar.get(i), denganHapus)); }
+    /** lengkap = halaman Catat Transaksi (dengan Keterangan dan tombol Edit/Hapus); tidak lengkap = ringkas di Beranda. */
+    private static String tabelTrx(List<Pemasukan> daftar, boolean lengkap, int maks) {
+        StringBuilder b = new StringBuilder("<table class=\"t-trx" + (lengkap ? "" : " ringkas") + "\"><tr><th>ID Transaksi</th><th>Nomor</th><th>Waktu</th>"
+            + (lengkap ? "<th>Keterangan</th>" : "") + "<th class=\"r\">Uang diterima</th>" + (lengkap ? "<th class=\"aksi\"></th>" : "") + "</tr>");
+        if (daftar.isEmpty()) { b.append(kosong(lengkap ? 6 : 4, "Belum ada transaksi hari ini")); }
+        for (int i = 0; i < daftar.size() && i < maks; i++) { b.append(barisTrx(daftar.get(i), lengkap)); }
         return b.append("</table>").toString();
     }
 
@@ -212,17 +215,20 @@ public final class Halaman {
     }
 
     /* -------------------------------------------------------- transaksi */
-    public static String transaksi(Sesi s, String idBaru, List<Pemasukan> hariIni, String uang, String galat) {
+    public static String transaksi(Sesi s, int nomorBaru, List<Pemasukan> hariIni, String uang, String ket, String galat) {
         boolean salah = galat != null;
         StringBuilder b = new StringBuilder("<form class=\"card\" method=\"post\" action=\"/transaksi\" autocomplete=\"off\">");
         b.append(csrf(s)).append("<input type=\"hidden\" name=\"aksi\" value=\"simpan\">")
-         .append("<h2>Data transaksi</h2><div class=\"grid g3e\" style=\"margin-bottom:20px\">")
-         .append("<div class=\"field\"><label>ID Transaksi</label><div class=\"inp ro\">").append(e(idBaru)).append("</div></div>")
+         .append("<h2>Data transaksi</h2><div class=\"grid g4\" style=\"margin-bottom:20px\">")
+         .append("<div class=\"field\"><label>ID Transaksi</label><div class=\"inp ro\">").append(e(Transaksi.idUntuk(Waktu.hariIni()))).append("</div></div>")
+         .append("<div class=\"field\"><label>Nomor</label><div class=\"inp ro\">").append(nomorBaru).append("</div></div>")
          .append("<div class=\"field\"><label>Tanggal</label><div class=\"inp ro\">").append(Waktu.slash(Waktu.hariIni())).append("</div></div>")
          .append("<div class=\"field\"><label>Metode Pembayaran</label><div class=\"inp ro\">Tunai (terkunci)</div></div></div>")
-         .append("<div class=\"field\"><label for=\"uang\">Uang dari Pelanggan</label><div class=\"inp big").append(salah ? " err" : "")
+         .append("<div class=\"field\" style=\"margin-bottom:18px\"><label for=\"uang\">Uang dari Pelanggan</label><div class=\"inp big").append(salah ? " err" : "")
          .append("\"><span class=\"pre\">Rp</span><input id=\"uang\" name=\"uang\" inputmode=\"numeric\" placeholder=\"0\" data-rupiah value=\"")
-         .append(e(uang)).append("\" autofocus></div>")
+         .append(e(uang)).append("\" autofocus></div></div>")
+         .append("<div class=\"field\"><label for=\"ket\">Keterangan</label><div class=\"inp\"><input id=\"ket\" name=\"keterangan\" maxlength=\"80\" placeholder=\"Contoh: Pesanan brownies Bu Sari\" value=\"")
+         .append(e(ket)).append("\"></div>")
          .append("<div class=\"hint").append(salah ? " err" : "").append("\">").append(salah ? e(galat) : "").append("</div></div>")
          .append("<div class=\"actions\"><button class=\"btn p\" type=\"submit\">").append(ikon("check", 18)).append("Simpan</button>")
          .append("<a class=\"btn g\" href=\"/transaksi\">Batal</a></div></form>")
@@ -232,16 +238,18 @@ public final class Halaman {
     }
 
     /* ------------------------------------------------------ pengeluaran */
-    public static String pengeluaran(Sesi s, String idToko, String idPribadi, JenisPengeluaran jenis, RekapKeuangan hariIni,
+    public static String pengeluaran(Sesi s, int nomorBaru, JenisPengeluaran jenis, RekapKeuangan hariIni,
                                      String nominal, String keterangan, String galat) {
         boolean salah = galat != null;
         long toko = hariIni.totalPengeluaranToko(), pribadi = hariIni.totalPengeluaranPribadi();
+        String idToko = JenisPengeluaran.TOKO.idUntuk(Waktu.hariIni()), idPribadi = JenisPengeluaran.PRIBADI.idUntuk(Waktu.hariIni());
         String idTampil = jenis == JenisPengeluaran.PRIBADI ? idPribadi : idToko;
         StringBuilder b = new StringBuilder("<form class=\"card\" method=\"post\" action=\"/pengeluaran\" autocomplete=\"off\">");
         b.append(csrf(s)).append("<input type=\"hidden\" name=\"aksi\" value=\"simpan\">")
-         .append("<h2>Data pengeluaran</h2><div class=\"grid g3e\" style=\"margin-bottom:20px\">")
+         .append("<h2>Data pengeluaran</h2><div class=\"grid g4\" style=\"margin-bottom:20px\">")
          .append("<div class=\"field\"><label>ID Pengeluaran</label><div class=\"inp ro\" id=\"id-pengeluaran\" data-id-toko=\"").append(e(idToko))
          .append("\" data-id-pribadi=\"").append(e(idPribadi)).append("\">").append(e(idTampil)).append("</div></div>")
+         .append("<div class=\"field\"><label>Nomor</label><div class=\"inp ro\">").append(nomorBaru).append("</div></div>")
          .append("<div class=\"field\"><label>Tanggal</label><div class=\"inp ro\">").append(Waktu.slash(Waktu.hariIni())).append("</div></div>")
          .append("<div class=\"field\"><label for=\"jenis\">Jenis Pengeluaran</label><div class=\"inp pilihan\"><select id=\"jenis\" name=\"jenis\">");
         for (JenisPengeluaran j : JenisPengeluaran.values()) {
@@ -258,12 +266,12 @@ public final class Halaman {
          .append("<a class=\"btn g\" href=\"/pengeluaran\">Batal</a></div></form>")
          .append("<div class=\"card\" style=\"margin-top:20px\"><h2>Pengeluaran hari ini</h2><div class=\"sub\">Total ").append(rp(toko + pribadi)).append(" dari ")
          .append(hariIni.getPengeluaran().size()).append(" pengeluaran &middot; Toko ").append(rp(toko)).append(" &middot; Pribadi ").append(rp(pribadi))
-         .append("</div><table class=\"t-pgl\"><tr><th>ID</th><th>Jenis</th><th>Keterangan</th><th class=\"r\">Nominal</th><th class=\"aksi\"></th></tr>");
-        if (hariIni.getPengeluaran().isEmpty()) { b.append(kosong(5, "Belum ada pengeluaran hari ini")); }
+         .append("</div><table class=\"t-pgl\"><tr><th>ID Pengeluaran</th><th>Nomor</th><th>Jenis</th><th>Keterangan</th><th class=\"r\">Nominal</th><th class=\"aksi\"></th></tr>");
+        if (hariIni.getPengeluaran().isEmpty()) { b.append(kosong(6, "Belum ada pengeluaran hari ini")); }
         for (Pengeluaran p : hariIni.getPengeluaran()) {
-            b.append("<tr><td><b>").append(e(p.getIdPengeluaran())).append("</b></td><td>").append(pilJenis(p.getJenis())).append("</td><td>")
+            b.append("<tr><td><b>").append(e(p.getIdPengeluaran())).append("</b></td><td>").append(p.getNomor()).append("</td><td>").append(pilJenis(p.getJenis())).append("</td><td>")
              .append(e(p.getKeterangan())).append("</td><td class=\"r m\">").append(rp(p.getNominal())).append("</td><td class=\"aksi\">")
-             .append(tombolAksi("pengeluaran", p.getIdPengeluaran(), "jenis", p.getJenis().getNama(), "nominal", String.valueOf(p.getNominal()),
+             .append(tombolAksi("pengeluaran", p.getIdPengeluaran(), p.getNomor(), "jenis", p.getJenis().getNama(), "nominal", String.valueOf(p.getNominal()),
                  "rp", rp(p.getNominal()), "ket", p.getKeterangan())).append("</td></tr>");
         }
         b.append("</table></div>").append(popup(s, true));
@@ -280,71 +288,73 @@ public final class Halaman {
     private static String popup(Sesi s, boolean pengeluaran) {
         String url = pengeluaran ? "/pengeluaran" : "/transaksi";
         String objek = pengeluaran ? "pengeluaran" : "transaksi";
-        String tinggi = "style=\"height:" + (pengeluaran ? 540 : 440) + "px\"";
+        String nm = pengeluaran ? "Pengeluaran" : "Transaksi";
+        String tinggi = "style=\"height:560px\"";
         String tgl = e(Waktu.slash(Waktu.hariIni()));
         StringBuilder b = new StringBuilder();
         // ---- popup ubah
         b.append("<div class=\"pop-ov\" id=\"ov-ubah\" hidden><form class=\"pop\" method=\"post\" action=\"").append(url).append("\" ").append(tinggi)
          .append(" autocomplete=\"off\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"jud-ubah\">").append(csrf(s))
-         .append("<input type=\"hidden\" name=\"aksi\" value=\"ubah\"><input type=\"hidden\" name=\"id\">")
-         .append("<h3 id=\"jud-ubah\">Ubah ").append(pengeluaran ? "Pengeluaran" : "Transaksi").append("</h3>")
-         .append("<div class=\"pop-s\">").append(pengeluaran ? "Nominal dan keterangan bisa diubah. ID, tanggal, dan jenis terkunci."
-                                                              : "Hanya nominal yang bisa diubah. ID, tanggal, dan metode pembayaran terkunci.").append("</div>")
-         .append("<div class=\"pop-f\"><label>ID ").append(pengeluaran ? "Pengeluaran" : "Transaksi").append("</label><div class=\"pop-i\" data-isi=\"id\"></div></div>")
+         .append("<input type=\"hidden\" name=\"aksi\" value=\"ubah\"><input type=\"hidden\" name=\"nomor\">")
+         .append("<h3 id=\"jud-ubah\">Ubah ").append(nm).append("</h3>")
+         .append("<div class=\"pop-s\">Nominal dan keterangan bisa diubah. ID, nomor, tanggal, dan ")
+         .append(pengeluaran ? "jenis" : "metode pembayaran").append(" terkunci.</div>")
+         .append("<div class=\"pop-row\"><div class=\"pop-f\"><label>ID ").append(nm).append("</label><div class=\"pop-i\" data-isi=\"id\"></div></div>")
+         .append("<div class=\"pop-f\"><label>Nomor</label><div class=\"pop-i\" data-isi=\"nomor\"></div></div></div>")
          .append("<div class=\"pop-row\"><div class=\"pop-f\"><label>Tanggal</label><div class=\"pop-i\">").append(tgl).append("</div></div>")
          .append("<div class=\"pop-f\"><label>").append(pengeluaran ? "Jenis" : "Metode").append("</label><div class=\"pop-i\"")
          .append(pengeluaran ? " data-isi=\"jenis\"></div></div></div>" : ">Tunai (terkunci)</div></div></div>");
-        if (pengeluaran) {
-            b.append("<div class=\"pop-f\"><label for=\"u-nominal\">Nominal</label><div class=\"pop-i aktif\"><b>Rp</b><input id=\"u-nominal\" name=\"nominal\" inputmode=\"numeric\" data-rupiah data-masuk=\"nominal\" required></div></div>")
-             .append("<div class=\"pop-f\"><label for=\"u-ket\">Keterangan</label><div class=\"pop-i aktif\"><input id=\"u-ket\" name=\"keterangan\" maxlength=\"80\" data-masuk=\"ket\" required></div></div>");
-        } else {
-            b.append("<div class=\"pop-f\"><label for=\"u-uang\">Uang dari Pelanggan</label><div class=\"pop-i aktif\"><b>Rp</b><input id=\"u-uang\" name=\"uang\" inputmode=\"numeric\" data-rupiah data-masuk=\"nominal\" required></div></div>");
-        }
+        b.append("<div class=\"pop-f\"><label for=\"u-nominal\">").append(pengeluaran ? "Nominal" : "Uang dari Pelanggan")
+         .append("</label><div class=\"pop-i aktif\"><b>Rp</b><input id=\"u-nominal\" name=\"").append(pengeluaran ? "nominal" : "uang")
+         .append("\" inputmode=\"numeric\" data-rupiah data-masuk=\"nominal\" required></div></div>")
+         .append("<div class=\"pop-f\"><label for=\"u-ket\">Keterangan</label><div class=\"pop-i aktif\"><input id=\"u-ket\" name=\"keterangan\" maxlength=\"80\" data-masuk=\"ket\"")
+         .append(pengeluaran ? " required" : "").append("></div></div>");
         b.append("<div class=\"pop-btns\"><button type=\"button\" class=\"pop-bt\" data-tutup>Batal</button><button type=\"submit\" class=\"pop-bt p\">Simpan perubahan</button></div></form></div>");
         // ---- popup hapus
         b.append("<div class=\"pop-ov\" id=\"ov-hapus\" hidden><form class=\"pop c\" method=\"post\" action=\"").append(url).append("\" ").append(tinggi)
          .append(" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"jud-hapus\">").append(csrf(s))
-         .append("<input type=\"hidden\" name=\"aksi\" value=\"hapus\"><input type=\"hidden\" name=\"id\">")
+         .append("<input type=\"hidden\" name=\"aksi\" value=\"hapus\"><input type=\"hidden\" name=\"nomor\">")
          .append("<div class=\"pop-ic\">!</div><h3 id=\"jud-hapus\">Hapus ").append(objek).append(" ini?</h3>")
          .append("<div class=\"pop-s\">Data yang sudah dihapus tidak bisa dikembalikan dan akan mengubah rekap hari ini.</div><div class=\"pop-rinci\">")
-         .append("<div><span>ID</span><b data-isi=\"id\"></b></div>");
+         .append("<div><span>ID</span><b data-isi=\"id\"></b></div><div><span>Nomor</span><b data-isi=\"nomor\"></b></div>");
         if (pengeluaran) {
             b.append("<div><span>Jenis</span><b data-isi=\"jenis\"></b></div><div><span>Keterangan</span><b data-isi=\"ket\"></b></div><div><span>Nominal</span><b data-isi=\"rp\"></b></div>");
         } else {
-            b.append("<div><span>Waktu</span><b data-isi=\"waktu\"></b></div><div><span>Uang diterima</span><b data-isi=\"rp\"></b></div>");
+            b.append("<div><span>Waktu</span><b data-isi=\"waktu\"></b></div><div><span>Keterangan</span><b data-isi=\"ket\"></b></div><div><span>Uang diterima</span><b data-isi=\"rp\"></b></div>");
         }
         return b.append("</div><div class=\"pop-btns\"><button type=\"button\" class=\"pop-bt\" data-tutup>Batal</button>")
                 .append("<button type=\"submit\" class=\"pop-bt d\">Ya, hapus</button></div></form></div>").toString();
     }
 
     /* ------------------------------------------------------ konfirmasi */
-    public static String konfirmasiHapus(Sesi s, String jenis, String id, String uraian) {
+    public static String konfirmasiHapus(Sesi s, String jenis, int nomor, String id, String uraian) {
         String url = jenis.equals("transaksi") ? "/transaksi" : "/pengeluaran";
-        String isi = "<div class=\"card konfirm\"><h2>Hapus " + e(id) + "?</h2><div class=\"sub\">Data yang dihapus tidak bisa dikembalikan.</div><p>"
+        String isi = "<div class=\"card konfirm\"><h2>Hapus " + e(id) + " nomor " + nomor + "?</h2><div class=\"sub\">Data yang dihapus tidak bisa dikembalikan.</div><p>"
             + e(uraian) + "</p>"
             + "<form method=\"post\" action=\"" + url + "\">" + csrf(s) + "<input type=\"hidden\" name=\"aksi\" value=\"hapus\">"
-            + "<input type=\"hidden\" name=\"id\" value=\"" + e(id) + "\"><div class=\"actions\">"
+            + "<input type=\"hidden\" name=\"nomor\" value=\"" + nomor + "\"><div class=\"actions\">"
             + "<button class=\"btn d\" type=\"submit\">" + ikon("trash", 18) + "Ya, hapus</button>"
             + "<a class=\"btn g\" href=\"" + url + "\">Batal</a></div></form></div>";
         return kerangka(s, jenis, "Konfirmasi Hapus", "Pastikan data yang dipilih sudah benar", chipHariIni(), null, isi);
     }
 
     /* ------------------------------------------------------------ rekap */
-    /** Rekap Keuangan + laba rugi dalam satu halaman: rincian pemasukan dan pengeluaran, lalu hasil akhirnya. */
-    public static String rekap(Sesi s, RekapKeuangan r) {
+    /** Rekap Keuangan + laba rugi dalam satu halaman: rincian pemasukan dan pengeluaran, hasil akhirnya, lalu ekspor Excel.
+     *  @param tahun tahun-tahun yang punya data (terbaru lebih dulu), untuk pilihan Tahun di bagian ekspor */
+    public static String rekap(Sesi s, RekapKeuangan r, List<Integer> tahun) {
         StringBuilder b = new StringBuilder("<div class=\"grid g2 rekap\">");
         b.append("<div class=\"card\"><h2 class=\"judul-dot\" style=\"margin:0 0 12px\"><span class=\"dot\" style=\"background:var(--ok)\"></span>Pemasukan</h2>")
-         .append("<table class=\"t-masuk\"><tr><th>ID</th><th>Waktu</th><th class=\"r\">Nominal</th></tr>");
-        if (r.getPemasukan().isEmpty()) { b.append(kosong(3, "Tidak ada transaksi pada tanggal ini")); }
+         .append("<table class=\"t-masuk\"><tr><th>ID Transaksi</th><th>No</th><th>Waktu</th><th class=\"r\">Nominal</th></tr>");
+        if (r.getPemasukan().isEmpty()) { b.append(kosong(4, "Tidak ada transaksi pada tanggal ini")); }
         for (Pemasukan t : r.getPemasukan()) {
-            b.append("<tr><td><b>").append(e(t.getIdTransaksi())).append("</b></td><td>").append(Waktu.jam(t.getWaktu()))
+            b.append("<tr><td><b>").append(e(t.getIdTransaksi())).append("</b></td><td>").append(t.getNomor()).append("</td><td>").append(Waktu.jam(t.getWaktu()))
              .append("</td><td class=\"r m\">").append(rp(t.getNominal())).append("</td></tr>");
         }
         b.append("</table></div><div class=\"card\"><h2 class=\"judul-dot\" style=\"margin:0 0 12px\"><span class=\"dot\" style=\"background:var(--out)\"></span>Pengeluaran</h2>")
-         .append("<table class=\"t-keluar\"><tr><th>ID</th><th>Jenis</th><th>Keterangan</th><th class=\"r\">Nominal</th></tr>");
-        if (r.getPengeluaran().isEmpty()) { b.append(kosong(4, "Tidak ada pengeluaran pada tanggal ini")); }
+         .append("<table class=\"t-keluar\"><tr><th>ID Pengeluaran</th><th>No</th><th>Jenis</th><th>Keterangan</th><th class=\"r\">Nominal</th></tr>");
+        if (r.getPengeluaran().isEmpty()) { b.append(kosong(5, "Tidak ada pengeluaran pada tanggal ini")); }
         for (Pengeluaran p : r.getPengeluaran()) {
-            b.append("<tr><td><b>").append(e(p.getIdPengeluaran())).append("</b></td><td>").append(pilJenis(p.getJenis()))
+            b.append("<tr><td><b>").append(e(p.getIdPengeluaran())).append("</b></td><td>").append(p.getNomor()).append("</td><td>").append(pilJenis(p.getJenis()))
              .append("</td><td>").append(e(p.getKeterangan())).append("</td><td class=\"r m\">").append(rp(p.getNominal())).append("</td></tr>");
         }
         b.append("</table></div></div>");
@@ -367,8 +377,46 @@ public final class Halaman {
          .append("<div class=\"row2\"><span>Pengeluaran pribadi <span style=\"color:var(--muted)\">(").append(r.jumlahPengeluaran(JenisPengeluaran.PRIBADI))
          .append(")</span></span><b class=\"neg\">").append(rp(pribadi)).append("</b></div>")
          .append("<div class=\"row2\" style=\"margin:0\"><span>Sisa uang setelah pengeluaran pribadi</span><b>").append(rpLaba(sisa)).append("</b></div></div>")
-         .append("</div></div></div>");
+         .append("</div></div></div>")
+         .append(barEkspor(r.getTanggal(), tahun));
         return kerangka(s, "rekap", "Rekap Keuangan", "Rincian pemasukan, pengeluaran, dan laba rugi pada tanggal terpilih",
                 chipTanggal("/rekap", r.getTanggal()), null, b.toString());
+    }
+
+    /* --------------------------------------------------------- ekspor excel */
+    private static String pilihan(String nama, String label, String nilaiAwal, String teksAwal, String[][] item) {
+        StringBuilder b = new StringBuilder("<div class=\"dd\" data-dd=\"" + nama + "\" style=\"" + (nama.equals("data") ? "margin-left:auto;width:190px" : "width:130px") + "\">")
+            .append("<input type=\"hidden\" name=\"").append(nama).append("\" value=\"").append(e(nilaiAwal)).append("\">")
+            .append("<button type=\"button\" class=\"sel\" aria-haspopup=\"listbox\" aria-expanded=\"false\"><span><span class=\"pf\">").append(label)
+            .append("</span><b>").append(e(teksAwal)).append("</b></span>").append(ikon("chev", 16)).append("</button>")
+            .append("<div class=\"ddm\" role=\"listbox\" hidden>");
+        for (String[] it : item) {
+            b.append("<button type=\"button\" role=\"option\" class=\"mi").append(it[0].equals(nilaiAwal) ? " on" : "").append("\" data-nilai=\"").append(e(it[0]))
+             .append("\" data-teks=\"").append(e(it[1])).append("\"><b>").append(e(it[1])).append("</b>")
+             .append(it.length > 2 ? "<span>" + e(it[2]) + "</span>" : "").append("</button>");
+        }
+        return b.append("</div></div>").toString();
+    }
+
+    /** Pilihan tahun berbentuk kotak kalender tahun (12 tahun per halaman); isinya digambar app.js saat dibuka. */
+    private static String pilihanTahun(int awal, int skrg) {
+        return "<div class=\"dd\" data-dd=\"tahun\" style=\"width:130px\"><input type=\"hidden\" name=\"tahun\" value=\"" + awal + "\">"
+            + "<button type=\"button\" class=\"sel\" aria-haspopup=\"dialog\" aria-expanded=\"false\"><span><span class=\"pf\">Tahun</span><b>" + awal + "</b></span>"
+            + ikon("chev", 16) + "</button><div class=\"ddm thn\" hidden data-skrg=\"" + skrg + "\"></div></div>";
+    }
+
+    /** Garis ekspor Excel selebar halaman, di bawah Laba hari ini dan Rincian perhitungan. */
+    private static String barEkspor(LocalDate tgl, List<Integer> tahun) {
+        int awal = tahun.contains(tgl.getYear()) ? tgl.getYear() : tahun.get(0);
+        String[][] data = {
+            {"harian", "Harian", "Satu baris per tanggal yang punya data"},
+            {"bulanan", "Bulanan", "Januari sampai Desember, per tahun"},
+            {"tahunan", "Tahunan", "Satu baris per tahun"}};
+        return "<form class=\"card ekspor\" method=\"get\" action=\"/ekspor\" data-ekspor>"
+            + "<div class=\"exi\">" + ikon("sheet", 20) + "</div>"
+            + "<div class=\"bt\"><b>Ekspor ke Excel</b><span>Rekap_Keuangan_Toko_Anyap.xlsx</span></div>"
+            + pilihan("data", "Data", "bulanan", "Bulanan", data)
+            + pilihanTahun(awal, Waktu.hariIni().getYear())
+            + "<button class=\"exbtn\" type=\"submit\">" + ikon("out", 18) + "Ekspor Excel</button></form>";
     }
 }

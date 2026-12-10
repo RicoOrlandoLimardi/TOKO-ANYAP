@@ -13,9 +13,9 @@ import java.util.List;
 
 /**
  * Penyimpanan ke file teks biasa di folder data/ (tanpa database).
- *   data/user.txt         id_user [TAB] nama [TAB] hash password
- *   data/transaksi.txt    id [TAB] tanggal [TAB] waktu [TAB] metode [TAB] nominal
- *   data/pengeluaran.txt  id [TAB] tanggal [TAB] nominal [TAB] keterangan [TAB] jenis (TOKO / PRIBADI)
+ *   data/user.txt         id_user (angka) [TAB] username [TAB] nama [TAB] hash password
+ *   data/transaksi.txt    id [TAB] nomor [TAB] tanggal [TAB] waktu [TAB] metode [TAB] nominal [TAB] keterangan
+ *   data/pengeluaran.txt  id [TAB] nomor [TAB] tanggal [TAB] nominal [TAB] keterangan [TAB] jenis (TOKO / PRIBADI)
  * Data dimuat ke memori saat program mulai, dan setiap perubahan langsung ditulis ke file.
  */
 public class PenyimpananFile implements Penyimpanan {
@@ -38,38 +38,61 @@ public class PenyimpananFile implements Penyimpanan {
         users.add(akunBawaan());
         LocalDate kemarin = Waktu.hariIni().minusDays(1);
         long[] uang = {50000, 100000, 20000, 200000, 75000};
+        String[] ket = {"Pesanan brownies Bu Sari", "Kue ulang tahun", "Roti tawar", "Pesanan Pak Budi", "Penjualan siang"};
         int jam = 8;
-        for (long u : uang) {
-            trx.add(new Pemasukan(idTransaksiBerikut(kemarin), kemarin, LocalTime.of(jam++, 10), "Tunai", u));
+        for (int i = 0; i < uang.length; i++) {
+            trx.add(new Pemasukan(Transaksi.idUntuk(kemarin), i + 1, kemarin, LocalTime.of(jam++, 10), "Tunai", uang[i], ket[i]));
         }
-        // contoh pengeluaran: dua keperluan toko dan satu keperluan pribadi
-        pgl.add(new Pengeluaran(idPengeluaranBerikut(JenisPengeluaran.TOKO, kemarin), kemarin, 25000, "Beli plastik kresek", JenisPengeluaran.TOKO));
-        pgl.add(new Pengeluaran(idPengeluaranBerikut(JenisPengeluaran.PRIBADI, kemarin), kemarin, 15000, "Beli kopi", JenisPengeluaran.PRIBADI));
-        pgl.add(new Pengeluaran(idPengeluaranBerikut(JenisPengeluaran.TOKO, kemarin), kemarin, 150000, "Bayar listrik toko", JenisPengeluaran.TOKO));
+        // contoh pengeluaran: dua keperluan toko dan satu keperluan pribadi (satu urutan nomor per hari)
+        pgl.add(new Pengeluaran(JenisPengeluaran.TOKO.idUntuk(kemarin), 1, kemarin, 25000, "Beli plastik kresek", JenisPengeluaran.TOKO));
+        pgl.add(new Pengeluaran(JenisPengeluaran.PRIBADI.idUntuk(kemarin), 2, kemarin, 15000, "Beli kopi", JenisPengeluaran.PRIBADI));
+        pgl.add(new Pengeluaran(JenisPengeluaran.TOKO.idUntuk(kemarin), 3, kemarin, 150000, "Bayar listrik toko", JenisPengeluaran.TOKO));
         // riwayat 5 hari sebelumnya agar grafik 7 hari di Beranda terisi: {mundur hari, pemasukan, pengeluaran toko}
         long[][] riwayat = {{6, 150000, 30000}, {5, 100000, 15000}, {4, 20000, 50000}, {3, 180000, 30000}, {2, 230000, 30000}};
         for (long[] h : riwayat) {
             LocalDate tgl = Waktu.hariIni().minusDays(h[0]);
-            trx.add(new Pemasukan(idTransaksiBerikut(tgl), tgl, LocalTime.of(9, 30), "Tunai", h[1]));
-            pgl.add(new Pengeluaran(idPengeluaranBerikut(JenisPengeluaran.TOKO, tgl), tgl, h[2], "Belanja kebutuhan toko", JenisPengeluaran.TOKO));
+            trx.add(new Pemasukan(Transaksi.idUntuk(tgl), 1, tgl, LocalTime.of(9, 30), "Tunai", h[1], "Penjualan harian"));
+            pgl.add(new Pengeluaran(JenisPengeluaran.TOKO.idUntuk(tgl), 1, tgl, h[2], "Belanja kebutuhan toko", JenisPengeluaran.TOKO));
         }
         tulisSemua();
     }
 
     private static User akunBawaan() {
-        return new User("anyap", "Anyap", Sandi.buatHash("anyap123"));
+        return new User(1, "anyap", "Anyap", Sandi.buatHash("anyap123"));
     }
 
+    /**
+     * Format file baru: kolom ke-2 adalah Nomor (angka). Format lama (ID panjang TRX-20261205-001, tanpa Nomor,
+     * kolom ke-2 berupa tanggal) otomatis diubah: ID jadi TRX-yyMMdd / PGT-yyMMdd / PGP-yyMMdd dan Nomor diberikan
+     * per tanggal sesuai urutan di file.
+     */
     private void muat() throws IOException {
-        for (String[] f : baris(fUser, 3)) { users.add(new User(f[0], f[1], f[2])); }
-        for (String[] f : baris(fTrx, 5)) {   // file lama (7 kolom) tetap terbaca: kolom ke-5 = nominal
-            trx.add(new Pemasukan(f[0], LocalDate.parse(f[1]), LocalTime.parse(f[2]), f[3], Long.parseLong(f[4])));
+        boolean userLama = false;
+        for (String[] f : baris(fUser, 3)) {
+            if (f[0].matches("\\d+") && f.length >= 4) { users.add(new User(Integer.parseInt(f[0]), f[1], f[2], f[3])); }
+            else { users.add(new User(users.size() + 1, f[0], f[1], f[2])); userLama = true; }   // format lama: username, nama, hash
         }
-        for (String[] f : baris(fPgl, 4)) {   // file lama (4 kolom, tanpa jenis) dianggap keperluan toko
-            JenisPengeluaran j = f.length > 4 ? JenisPengeluaran.dari(f[4]) : null;
-            if (j == null) { j = JenisPengeluaran.dariId(f[0]); }
-            if (j == null) { j = JenisPengeluaran.TOKO; }
-            pgl.add(new Pengeluaran(f[0], LocalDate.parse(f[1]), Long.parseLong(f[2]), f[3], j));
+        boolean lama = false;
+        for (String[] f : baris(fTrx, 5)) {
+            if (f[1].matches("\\d+") && f.length >= 7) {
+                trx.add(new Pemasukan(f[0], Integer.parseInt(f[1]), LocalDate.parse(f[2]), LocalTime.parse(f[3]), f[4], Long.parseLong(f[5]), f[6]));
+            } else {   // format lama: id, tanggal, waktu, metode, nominal
+                LocalDate tgl = LocalDate.parse(f[1]);
+                trx.add(new Pemasukan(f[0], 0, tgl, LocalTime.parse(f[2]), f[3], Long.parseLong(f[4]), ""));
+                lama = true;
+            }
+        }
+        for (String[] f : baris(fPgl, 4)) {
+            if (f[1].matches("\\d+") && f.length >= 6) {
+                JenisPengeluaran j = JenisPengeluaran.dari(f[5]);
+                pgl.add(new Pengeluaran(f[0], Integer.parseInt(f[1]), LocalDate.parse(f[2]), Long.parseLong(f[3]), f[4], j == null ? JenisPengeluaran.TOKO : j));
+            } else {   // format lama: id, tanggal, nominal, keterangan, [jenis]
+                JenisPengeluaran j = f.length > 4 ? JenisPengeluaran.dari(f[4]) : null;
+                if (j == null) { j = JenisPengeluaran.dariId(f[0]); }
+                if (j == null) { j = JenisPengeluaran.TOKO; }
+                pgl.add(new Pengeluaran(f[0], 0, LocalDate.parse(f[1]), Long.parseLong(f[2]), f[3], j));
+                lama = true;
+            }
         }
         boolean ubah = false;
         if (cariUser("anyap") == null) {   // data lama (akun pemilik01): ganti ke akun baru, data transaksi tetap
@@ -77,55 +100,29 @@ public class PenyimpananFile implements Penyimpanan {
             users.add(akunBawaan());
             ubah = true;
         }
-        if (migrasiId()) { ubah = true; }
+        if (userLama) { ubah = true; }
+        if (lama) { migrasiNomor(); ubah = true; }
         if (ubah) { tulisSemua(); }
     }
 
-    private static boolean idBaru(String id, String awalan) { return id.matches(awalan + "-\\d{8}-\\d{3,}"); }
-
-    /**
-     * Data lama memakai ID berurutan (TRX-001, PGL-001, atau PGL-yyyyMMdd-nnn). Ubah ke format baru:
-     * TRX-yyyyMMdd-nnn untuk transaksi, PGT-yyyyMMdd-nnn / PGP-yyyyMMdd-nnn untuk pengeluaran
-     * (nomor urut mulai 001 tiap tanggal). Teks "Kembalian TRX-001" di keterangan ikut diperbarui.
-     */
-    private boolean migrasiId() {
-        boolean perlu = false;
-        for (Pemasukan p : trx) { if (!idBaru(p.getIdTransaksi(), "TRX")) { perlu = true; } }
-        for (Pengeluaran p : pgl) {
-            if (!idBaru(p.getIdPengeluaran(), p.getJenis().getAwalanId())) { perlu = true; }
-        }
-        if (!perlu) { return false; }
-        java.util.Map<String, String> peta = new java.util.HashMap<>();
-        List<String> idTrx = new ArrayList<>();
-        for (Pemasukan p : trx) { if (idBaru(p.getIdTransaksi(), "TRX")) { idTrx.add(p.getIdTransaksi()); } }
-        List<Pemasukan> trxBaru = new ArrayList<>();
+    /** Beri ID baru dan Nomor per tanggal pada data format lama (urutan file dipertahankan). */
+    private void migrasiNomor() {
+        java.util.Map<LocalDate, Integer> hitung = new java.util.HashMap<>();
+        List<Pemasukan> t2 = new ArrayList<>();
         for (Pemasukan p : trx) {
-            String id = p.getIdTransaksi();
-            if (!idBaru(id, "TRX")) {
-                String aw = awalan("TRX", p.getTanggal());
-                id = aw + String.format("%03d", nomorTerbesar(idTrx, aw) + 1);
-                idTrx.add(id);
-                peta.put(p.getIdTransaksi(), id);
-            }
-            trxBaru.add(new Pemasukan(id, p.getTanggal(), p.getWaktu(), p.getMetodePembayaran(), p.getNominal()));
+            int n = hitung.merge(p.getTanggal(), 1, Integer::sum);
+            t2.add(p.getNomor() > 0 ? p : new Pemasukan(Transaksi.idUntuk(p.getTanggal()), n, p.getTanggal(), p.getWaktu(),
+                    p.getMetodePembayaran(), p.getNominal(), p.getKeterangan()));
         }
-        List<String> idPgl = new ArrayList<>();
-        for (Pengeluaran p : pgl) { if (idBaru(p.getIdPengeluaran(), p.getJenis().getAwalanId())) { idPgl.add(p.getIdPengeluaran()); } }
-        List<Pengeluaran> pglBaru = new ArrayList<>();
+        hitung.clear();
+        List<Pengeluaran> p2 = new ArrayList<>();
         for (Pengeluaran p : pgl) {
-            String id = p.getIdPengeluaran();
-            if (!idBaru(id, p.getJenis().getAwalanId())) {
-                String aw = awalan(p.getJenis().getAwalanId(), p.getTanggal());
-                id = aw + String.format("%03d", nomorTerbesar(idPgl, aw) + 1);
-                idPgl.add(id);
-            }
-            String ket = p.getKeterangan();
-            for (java.util.Map.Entry<String, String> e : peta.entrySet()) { ket = ket.replace(e.getKey(), e.getValue()); }
-            pglBaru.add(new Pengeluaran(id, p.getTanggal(), p.getNominal(), ket, p.getJenis()));
+            int n = hitung.merge(p.getTanggal(), 1, Integer::sum);
+            p2.add(p.getNomor() > 0 ? p : new Pengeluaran(p.getJenis().idUntuk(p.getTanggal()), n, p.getTanggal(),
+                    p.getNominal(), p.getKeterangan(), p.getJenis()));
         }
-        trx.clear(); trx.addAll(trxBaru);
-        pgl.clear(); pgl.addAll(pglBaru);
-        return true;
+        trx.clear(); trx.addAll(t2);
+        pgl.clear(); pgl.addAll(p2);
     }
 
     private static List<String[]> baris(Path p, int kolom) throws IOException {
@@ -141,13 +138,13 @@ public class PenyimpananFile implements Penyimpanan {
 
     private void tulisSemua() throws IOException {
         List<String> a = new ArrayList<>(), b = new ArrayList<>(), c = new ArrayList<>();
-        for (User u : users) { a.add(u.getIdUser() + "\t" + u.getNama() + "\t" + u.getPasswordHash()); }
+        for (User u : users) { a.add(u.getIdUser() + "\t" + u.getUsername() + "\t" + u.getNama() + "\t" + u.getPasswordHash()); }
         for (Pemasukan p : trx) {
-            b.add(p.getIdTransaksi() + "\t" + p.getTanggal() + "\t" + p.getWaktu() + "\t" + p.getMetodePembayaran()
-                + "\t" + p.getNominal());
+            b.add(p.getIdTransaksi() + "\t" + p.getNomor() + "\t" + p.getTanggal() + "\t" + p.getWaktu() + "\t" + p.getMetodePembayaran()
+                + "\t" + p.getNominal() + "\t" + p.getKeterangan());
         }
         for (Pengeluaran p : pgl) {
-            c.add(p.getIdPengeluaran() + "\t" + p.getTanggal() + "\t" + p.getNominal() + "\t" + p.getKeterangan()
+            c.add(p.getIdPengeluaran() + "\t" + p.getNomor() + "\t" + p.getTanggal() + "\t" + p.getNominal() + "\t" + p.getKeterangan()
                 + "\t" + p.getJenis().name());
         }
         tulis(fUser, a);
@@ -162,108 +159,93 @@ public class PenyimpananFile implements Penyimpanan {
         Files.move(tmp, tujuan, StandardCopyOption.REPLACE_EXISTING);
     }
 
-    /** Awalan ID untuk satu tanggal, mis. "TRX-20261205-". */
-    static String awalan(String kode, LocalDate tgl) { return kode + "-" + tgl.toString().replace("-", "") + "-"; }
+    private static String bersih(String s) { return s == null ? "" : s.replaceAll("[\\t\\r\\n]+", " ").trim(); }
 
-    /** Nomor urut terbesar pada ID yang berawalan tertentu (0 jika belum ada). */
-    static int nomorTerbesar(List<String> semuaId, String awalan) {
-        int max = 0;
-        for (String id : semuaId) {
-            if (id.startsWith(awalan)) { max = Math.max(max, Integer.parseInt(id.substring(awalan.length()))); }
-        }
-        return max;
+    private static <T> int maks(List<T> daftar, LocalDate tgl, java.util.function.Function<T, LocalDate> tanggal,
+                                java.util.function.ToIntFunction<T> nomor) {
+        int m = 0;
+        for (T x : daftar) { if (tanggal.apply(x).equals(tgl)) { m = Math.max(m, nomor.applyAsInt(x)); } }
+        return m;
     }
 
     @Override
-    public synchronized String idTransaksiBerikut(LocalDate tgl) {
-        List<String> ids = new ArrayList<>();
-        for (Pemasukan p : trx) { ids.add(p.getIdTransaksi()); }
-        String aw = awalan("TRX", tgl);
-        return aw + String.format("%03d", nomorTerbesar(ids, aw) + 1);
+    public synchronized int nomorTransaksiBerikut(LocalDate tgl) {
+        return maks(trx, tgl, Transaksi::getTanggal, Transaksi::getNomor) + 1;
     }
 
     @Override
-    public synchronized String idPengeluaranBerikut(JenisPengeluaran jenis, LocalDate tgl) {
-        List<String> ids = new ArrayList<>();
-        for (Pengeluaran p : pgl) { ids.add(p.getIdPengeluaran()); }
-        String aw = awalan(jenis.getAwalanId(), tgl);
-        return aw + String.format("%03d", nomorTerbesar(ids, aw) + 1);
+    public synchronized int nomorPengeluaranBerikut(LocalDate tgl) {
+        return maks(pgl, tgl, Pengeluaran::getTanggal, Pengeluaran::getNomor) + 1;
     }
 
     @Override
-    public synchronized User cariUser(String idUser) {
-        for (User u : users) { if (u.getIdUser().equalsIgnoreCase(idUser)) { return u; } }   // username tidak peka huruf besar/kecil
+    public synchronized User cariUser(String username) {
+        for (User u : users) { if (u.getUsername().equalsIgnoreCase(username)) { return u; } }   // username tidak peka huruf besar/kecil
         return null;
     }
 
     @Override
-    public synchronized Pemasukan simpanPemasukan(String idUser, long uangDiterima, LocalDate tgl, LocalTime waktu) throws IOException {
-        Pemasukan p = new Pemasukan(idTransaksiBerikut(tgl), tgl, waktu, "Tunai", uangDiterima);
+    public synchronized Pemasukan simpanPemasukan(int idUser, long uangDiterima, String keterangan, LocalDate tgl, LocalTime waktu) throws IOException {
+        Pemasukan p = new Pemasukan(Transaksi.idUntuk(tgl), nomorTransaksiBerikut(tgl), tgl, waktu, "Tunai", uangDiterima, bersih(keterangan));
         trx.add(p);
         tulisSemua();
         return p;
     }
 
-    @Override
-    public synchronized boolean hapusTransaksi(String id, LocalDate hariIni) throws IOException {
-        for (Pemasukan p : trx) {
-            if (p.getIdTransaksi().equals(id)) {
-                if (!p.getTanggal().equals(hariIni)) { return false; }
-                trx.remove(p);
-                tulisSemua();
-                return true;
-            }
-        }
-        return false;
+    private Pemasukan cariTrx(int nomor, LocalDate hariIni) {
+        for (Pemasukan p : trx) { if (p.getNomor() == nomor && p.getTanggal().equals(hariIni)) { return p; } }
+        return null;
+    }
+
+    private Pengeluaran cariPgl(int nomor, LocalDate hariIni) {
+        for (Pengeluaran p : pgl) { if (p.getNomor() == nomor && p.getTanggal().equals(hariIni)) { return p; } }
+        return null;
     }
 
     @Override
-    public synchronized boolean ubahTransaksi(String id, long nominalBaru, LocalDate hariIni) throws IOException {
-        for (Pemasukan p : trx) {
-            if (p.getIdTransaksi().equals(id)) {
-                if (!p.getTanggal().equals(hariIni)) { return false; }
-                p.setNominal(nominalBaru);
-                tulisSemua();
-                return true;
-            }
-        }
-        return false;
+    public synchronized boolean hapusTransaksi(int nomor, LocalDate hariIni) throws IOException {
+        Pemasukan p = cariTrx(nomor, hariIni);
+        if (p == null) { return false; }
+        trx.remove(p);
+        tulisSemua();
+        return true;
     }
 
     @Override
-    public synchronized Pengeluaran simpanPengeluaran(String idUser, long nominal, String keterangan, JenisPengeluaran jenis, LocalDate tgl) throws IOException {
-        String ket = keterangan.replaceAll("[\\t\\r\\n]+", " ");
-        Pengeluaran p = new Pengeluaran(idPengeluaranBerikut(jenis, tgl), tgl, nominal, ket, jenis);
+    public synchronized boolean ubahTransaksi(int nomor, long nominalBaru, String keteranganBaru, LocalDate hariIni) throws IOException {
+        Pemasukan p = cariTrx(nomor, hariIni);
+        if (p == null) { return false; }
+        p.setNominal(nominalBaru);
+        p.setKeterangan(bersih(keteranganBaru));
+        tulisSemua();
+        return true;
+    }
+
+    @Override
+    public synchronized Pengeluaran simpanPengeluaran(int idUser, long nominal, String keterangan, JenisPengeluaran jenis, LocalDate tgl) throws IOException {
+        Pengeluaran p = new Pengeluaran(jenis.idUntuk(tgl), nomorPengeluaranBerikut(tgl), tgl, nominal, bersih(keterangan), jenis);
         pgl.add(p);
         tulisSemua();
         return p;
     }
 
     @Override
-    public synchronized boolean hapusPengeluaran(String id, LocalDate hariIni) throws IOException {
-        for (Pengeluaran p : pgl) {
-            if (p.getIdPengeluaran().equals(id)) {
-                if (!p.getTanggal().equals(hariIni)) { return false; }
-                pgl.remove(p);
-                tulisSemua();
-                return true;
-            }
-        }
-        return false;
+    public synchronized boolean hapusPengeluaran(int nomor, LocalDate hariIni) throws IOException {
+        Pengeluaran p = cariPgl(nomor, hariIni);
+        if (p == null) { return false; }
+        pgl.remove(p);
+        tulisSemua();
+        return true;
     }
 
     @Override
-    public synchronized boolean ubahPengeluaran(String id, long nominalBaru, String keteranganBaru, LocalDate hariIni) throws IOException {
-        for (Pengeluaran p : pgl) {
-            if (p.getIdPengeluaran().equals(id)) {
-                if (!p.getTanggal().equals(hariIni)) { return false; }
-                p.setNominal(nominalBaru);
-                p.setKeterangan(keteranganBaru.replaceAll("[\\t\\r\\n]+", " "));
-                tulisSemua();
-                return true;
-            }
-        }
-        return false;
+    public synchronized boolean ubahPengeluaran(int nomor, long nominalBaru, String keteranganBaru, LocalDate hariIni) throws IOException {
+        Pengeluaran p = cariPgl(nomor, hariIni);
+        if (p == null) { return false; }
+        p.setNominal(nominalBaru);
+        p.setKeterangan(bersih(keteranganBaru));
+        tulisSemua();
+        return true;
     }
 
     @Override
@@ -272,6 +254,22 @@ public class PenyimpananFile implements Penyimpanan {
         List<Pengeluaran> b = new ArrayList<>();
         for (Pemasukan p : trx) { if (p.getTanggal().equals(tgl)) { a.add(p); } }
         for (Pengeluaran p : pgl) { if (p.getTanggal().equals(tgl)) { b.add(p); } }
+        a.sort(java.util.Comparator.comparingInt(Transaksi::getNomor));
+        b.sort(java.util.Comparator.comparingInt(Pengeluaran::getNomor));
         return new RekapKeuangan(tgl, a, b);
+    }
+
+    @Override
+    public synchronized List<Pemasukan> semuaPemasukan() {
+        List<Pemasukan> a = new ArrayList<>(trx);
+        a.sort(java.util.Comparator.comparing(Transaksi::getTanggal).thenComparingInt(Transaksi::getNomor));
+        return a;
+    }
+
+    @Override
+    public synchronized List<Pengeluaran> semuaPengeluaran() {
+        List<Pengeluaran> b = new ArrayList<>(pgl);
+        b.sort(java.util.Comparator.comparing(Pengeluaran::getTanggal).thenComparingInt(Pengeluaran::getNomor));
+        return b;
     }
 }

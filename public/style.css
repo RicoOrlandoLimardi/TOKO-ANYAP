@@ -415,3 +415,110 @@ td.aksi{white-space:nowrap;text-align:right}
 .banding .kv b{display:block;line-height:28px}
 .banding .kv .k{margin-bottom:2px}
 .banding .pnh{width:40px;height:28px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+
+/* =====================================================================
+   ID Transaksi / ID Pengeluaran + Nomor, Keterangan, ekspor Excel
+   ===================================================================== */
+.g4{grid-template-columns:repeat(4,1fr);gap:20px}
+@media (max-width:1000px){.g4{grid-template-columns:1fr}}
+
+/* Kolom tabel Catat Transaksi (ID, Nomor, Waktu, Keterangan, Uang diterima, aksi) */
+.t-trx th:nth-child(1){width:170px}.t-trx th:nth-child(2){width:90px}.t-trx th:nth-child(3){width:100px}
+.t-trx th:nth-child(5){width:170px}.t-trx th.aksi{width:150px}
+.t-trx td:nth-child(4){overflow:hidden;text-overflow:ellipsis}
+/* Ringkas di Beranda (ID, Nomor, Waktu, Uang diterima) */
+.t-trx.ringkas th:nth-child(1){width:150px}.t-trx.ringkas th:nth-child(2){width:80px}.t-trx.ringkas th:nth-child(3){width:90px}
+.t-trx.ringkas th:nth-child(4){width:auto}
+.t-trx.ringkas td:nth-child(4){overflow:visible}
+/* Kolom tabel Catat Pengeluaran (ID, Nomor, Jenis, Keterangan, Nominal, aksi) */
+.t-pgl th:nth-child(1){width:170px}.t-pgl th:nth-child(2){width:90px}.t-pgl th:nth-child(3){width:120px}
+.t-pgl th:nth-child(4){width:auto}.t-pgl th:nth-child(5){width:150px}.t-pgl th.aksi{width:150px}
+.t-pgl td:nth-child(3){overflow:visible}
+.t-pgl td:nth-child(4){overflow:hidden;text-overflow:ellipsis}
+/* Rekap: Pemasukan (ID, No, Waktu, Nominal) dan Pengeluaran (ID, No, Jenis, Keterangan, Nominal) */
+.rekap .t-masuk th:nth-child(1){width:112px}.rekap .t-masuk th:nth-child(2){width:52px}.rekap .t-masuk th:nth-child(3){width:72px}
+.rekap .t-keluar th:nth-child(1){width:142px}.rekap .t-keluar th:nth-child(2){width:52px}.rekap .t-keluar th:nth-child(3){width:96px}
+.rekap .t-keluar th:nth-child(4){width:auto}.rekap .t-keluar th:nth-child(5){width:118px}
+.rekap td:nth-child(3){overflow:visible}
+.rekap .t-keluar td:nth-child(4){overflow:hidden;text-overflow:ellipsis}
+.rekap th{padding-left:8px;padding-right:8px}.rekap td{padding-left:8px;padding-right:8px}
+
+/* Garis ekspor Excel selebar halaman */
+.card.ekspor{margin-top:20px;display:flex;align-items:center;gap:16px;padding:16px 22px;position:relative}
+.ekspor .exi{width:42px;height:42px;border-radius:12px;background:#E4F1E8;color:#2F6B45;display:grid;place-items:center;flex:none}
+.ekspor .bt b{display:block;font-size:15px;color:var(--deep)}
+.ekspor .bt span{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+.ekspor .dd{position:relative;flex:none}
+.ekspor .sel{width:100%;height:44px;border:1.5px solid var(--line);border-radius:11px;background:#fff;display:flex;align-items:center;justify-content:space-between;
+  padding:0 14px;font:inherit;font-size:14px;color:var(--text);text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.ekspor .sel:hover,.ekspor .dd.buka .sel{border-color:var(--orange);box-shadow:0 0 0 4px rgba(242,165,65,.18)}
+.ekspor .sel b{font-weight:600}
+.ekspor .sel svg{width:16px;height:16px;flex:none;color:var(--muted)}
+.ekspor .pf{color:var(--muted);margin-right:8px;font-size:13px}
+.ekspor .dd.mati .sel{opacity:.5;cursor:not-allowed;box-shadow:none}
+.ddm{position:absolute;left:0;bottom:calc(100% + 6px);min-width:100%;max-height:300px;overflow-y:auto;width:max-content;max-width:320px;z-index:20;background:var(--card);border:1.5px solid var(--line);border-radius:14px;
+  padding:6px;box-shadow:0 14px 36px rgba(59,36,24,.18)}
+.ddm[hidden]{display:none}
+.ddm .mi{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px;font:inherit;cursor:pointer}
+.ddm .mi b{display:block;font-size:14px;color:var(--deep)}
+.ddm .mi span{display:block;font-size:12px;color:var(--muted);margin-top:2px;font-weight:400}
+.ddm .mi:hover{background:#FFF6E2}
+.ddm .mi.on{background:#F7E8C6}
+.exbtn{height:44px;min-width:170px;padding:0 20px;margin-left:4px;border-radius:12px;background:#2F6B45;color:#fff;font:inherit;font-weight:700;font-size:14.5px;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 3px 0 #1F4A30;cursor:pointer;flex:none}
+.exbtn:hover{filter:brightness(1.07)}
+.exbtn:active{box-shadow:0 1px 0 #1F4A30;transform:translateY(2px)}
+.exbtn svg{width:18px;height:18px}
+@media (max-width:1000px){.card.ekspor{flex-wrap:wrap}.ekspor .dd{width:auto!important;margin-left:0!important;flex:1 1 150px}.exbtn{flex:1 1 100%;margin:0}}
+
+/* Pilihan tahun ala kalender: judul rentang + panah, kotak 4 x 3 tahun, tombol "Tahun ini" */
+.ddm.thn{width:292px;max-width:none;max-height:none;overflow:visible;left:auto;right:0;padding:14px 14px 10px}
+.thn-head{display:flex;align-items:center;justify-content:space-between;margin:0 2px 10px}
+.thn-head b{font-size:14.5px;color:var(--deep)}
+.thn-nav{display:flex;gap:4px}
+.thn-nav button{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:20px;line-height:1;color:var(--deep);cursor:pointer;padding:0 0 3px}
+.thn-nav button:hover:not(:disabled){background:#FFF6E2}
+.thn-nav button:disabled{opacity:.3;cursor:default}
+.thn-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.thn-y{height:42px;border-radius:10px;font:inherit;font-size:14px;font-weight:600;color:var(--text);cursor:pointer;border:1.5px solid transparent}
+.thn-y:hover:not(:disabled):not(.on){background:#FFF6E2}
+.thn-y.ini{border-color:var(--orange)}
+.thn-y.on{background:#F2A541;color:#3A2412}
+.thn-y:disabled{color:#CDBB98;cursor:default}
+.thn-foot{display:flex;justify-content:flex-end;margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.thn-foot button{font:inherit;font-size:13px;font-weight:600;color:#2F6B45;padding:4px 6px;border-radius:8px;cursor:pointer}
+.thn-foot button:hover{background:#E4F1E8}
+
+/* Pemilih tanggal buatan sendiri (chip tanggal Rekap) */
+form.chip.pilih.kal-aktif{position:relative}
+.kal{position:absolute;right:0;top:calc(100% + 10px);width:306px;background:#fffdf7;border:1px solid #ebdbb8;border-radius:18px;box-shadow:0 18px 44px rgba(58,35,23,.22);padding:14px 14px 12px;z-index:60;cursor:default;font-weight:500;color:#3a2412}
+.kal[hidden]{display:none}
+.kal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.kal-t{font-family:inherit;font-weight:700;font-size:15px;color:#3a2412;background:none;border:0;border-radius:10px;padding:6px 10px;cursor:pointer}
+button.kal-t:hover{background:#f6ecd2}
+.kal-ty{cursor:default}
+.kal-n{width:32px;height:32px;border-radius:50%;border:1px solid #ebdbb8;background:#fff;color:#3a2412;font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0 0 2px}
+.kal-n:hover:not(:disabled){background:#f6ecd2}
+.kal-n:disabled,.kal-d:disabled,.kal-b:disabled{opacity:.3;cursor:not-allowed}
+.kal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.kal-hr span{font-size:11px;font-weight:700;letter-spacing:.04em;color:#9a7a55;padding:4px 0 6px;text-transform:uppercase}
+.kal-d{height:36px;border:0;border-radius:50%;background:none;font-family:inherit;font-weight:600;font-size:13.5px;color:#3a2412;cursor:pointer}
+.kal-d:hover:not(:disabled):not(.on){background:#f6ecd2}
+.kal-d.skrg:not(.on){box-shadow:inset 0 0 0 1.5px #F2A541}
+.kal-d.on{background:#3a2317;color:#fff6e4}
+.kal-f{display:flex;justify-content:flex-end;margin-top:8px;padding-top:8px;border-top:1px solid #f0e4c4}
+.kal-skrg{background:none;border:0;color:#b9771b;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;padding:6px 10px;border-radius:10px}
+.kal-skrg:hover{background:#f6ecd2}
+.kal-bln{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:4px 0 6px}
+.kal-b{height:44px;border:1px solid #ebdbb8;border-radius:12px;background:#fff;font-family:inherit;font-weight:600;font-size:14px;color:#3a2412;cursor:pointer}
+.kal-b:hover:not(:disabled):not(.on){background:#f6ecd2}
+.kal-b.on{background:#3a2317;color:#fff6e4;border-color:#3a2317}
+.kal-pnh{font-size:11px;color:#b9771b;margin-left:2px}
+/* Semua tampilan kalender (hari, bulan, tahun) berukuran sama */
+.kal{display:flex;flex-direction:column;height:384px}
+.kal .kal-bln{flex:1;grid-template-rows:repeat(4,1fr);padding-bottom:2px}
+.kal .kal-b{height:auto}
+.kal .kal-g:not(.kal-hr){flex:1;grid-auto-rows:1fr}
+.kal .kal-d{height:auto;min-height:0}
+.kal .kal-f{margin-top:auto}
+.g3e .stat .v{font-size:23px}
