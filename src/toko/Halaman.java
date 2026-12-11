@@ -361,12 +361,12 @@ public final class Halaman {
 
         long masuk = r.totalPemasukan(), toko = r.totalPengeluaranToko(), pribadi = r.totalPengeluaranPribadi();
         long laba = r.hitungLabaRugi(), sisa = r.sisaSetelahPribadi();
-        boolean untung = laba >= 0;
+        boolean untung = laba > 0;
         b.append("<div class=\"grid g-form\" style=\"margin-top:20px;align-items:stretch\">")
          .append("<div class=\"card dark lr\"><div class=\"lr-atas\"><div class=\"k2\" style=\"letter-spacing:.1em;font-size:14px\">")
-         .append(untung ? "LABA HARI INI" : "RUGI HARI INI").append("</div><span class=\"status ").append(untung ? "untung" : "rugi").append("\">")
-         .append(untung ? "&#9650; Untung" : "&#9660; Rugi").append("</span></div>")
-         .append("<div class=\"lr-angka\" style=\"color:").append(untung ? "#FFFFFF" : "#FFB4A2").append("\">").append(rpLaba(laba)).append("</div>")
+         .append(laba >= 0 ? "LABA HARI INI" : "RUGI HARI INI").append("</div><span class=\"status ").append(untung ? "untung" : laba < 0 ? "rugi" : "").append("\">")
+         .append(untung ? "&#9650; Untung" : laba < 0 ? "&#9660; Rugi": "").append("</span></div>")
+         .append("<div class=\"lr-angka\" style=\"color:").append(laba < 0 ? "#FFB4A2" : "#FFFFFF").append("\">").append(rpLaba(laba)).append("</div>")
          .append("<div class=\"lr-ket\">Total pemasukan dikurangi pengeluaran toko. Pengeluaran pribadi tidak dihitung sebagai biaya usaha.</div></div>")
          .append("<div class=\"card\"><h2>Rincian Perhitungan</h2><div class=\"stack\" style=\"gap:14px;margin-top:10px\">")
          .append("<div class=\"row2\"><span>Total Pemasukan <span style=\"color:var(--muted)\">(").append(r.getPemasukan().size())
