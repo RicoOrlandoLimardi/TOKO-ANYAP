@@ -79,7 +79,7 @@ public final class Halaman {
          .append("<div class=\"circ\" style=\"width:340px;height:340px;right:-60px;top:-40px\"></div>")
          .append("<div class=\"brand\"><div class=\"logo\"><img src=\"/assets/logo.svg\" alt=\"\"></div><div><b>Toko Sembako Anyap</b><span>Pencatatan dan Rekap Keuangan</span></div></div>")
          .append("<div class=\"maskot\"><img src=\"/assets/maskot.svg\" alt=\"Maskot Toko Anyap\"></div>")
-         .append("<h1>Catat uang masuk dan<br>keluar <em>tanpa ribet.</em></h1>")
+         .append("<h1>Catat Pemasukan dan<br>Pengeluaran <em>Tanpa Ribet.</em></h1>")
          .append("<p>Satu tempat untuk transaksi tunai harian,<br>pengeluaran toko, dan laba rugi harian.</p></section>")
          .append("<section class=\"form\"><img class=\"hiasan\" src=\"/assets/hiasan.svg\" alt=\"\"><form class=\"box\" method=\"post\" action=\"/login\" autocomplete=\"off\">")
          .append(csrf(s))
@@ -136,12 +136,12 @@ public final class Halaman {
         long laba = r.hitungLabaRugi();
         String isi = "<div class=\"grid g3\"><div class=\"card dark\"><div class=\"k2\">" + (laba >= 0 ? "Laba hari ini" : "Rugi hari ini") + "</div>"
             + "<div style=\"font-size:42px;font-weight:800;margin-top:10px;color:" + (laba >= 0 ? "#FFFFFF" : "#FFB4A2") + ";letter-spacing:-.02em\">" + rpLaba(laba) + "</div>"
-            + "<div style=\"font-size:13px;color:#E3CDA6;margin-top:8px\">Pemasukan dikurangi pengeluaran toko</div></div>"
-            + "<div class=\"card stat\"><div class=\"k\"><span class=\"dot\" style=\"background:var(--ok)\"></span>Total pemasukan</div><div class=\"v\">"
-            + rp(r.totalPemasukan()) + "</div><div class=\"n\">" + r.getPemasukan().size() + " pemasukan</div></div>"
-            + "<div class=\"card stat\"><div class=\"k\"><span class=\"dot\" style=\"background:var(--out)\"></span>Total pengeluaran</div><div class=\"v\">"
-            + rp(r.totalPengeluaran()) + "</div><div class=\"n\">" + r.getPengeluaran().size() + " pengeluaran</div></div></div>"
-            + "<div class=\"grid g-main\" style=\"margin-top:20px\"><div class=\"card\"><h2>Pemasukan terakhir</h2><div class=\"sub\">Pemasukan yang baru dicatat</div>"
+            + "<div style=\"font-size:13px;color:#E3CDA6;margin-top:8px\">Pemasukan dikurangi Pengeluaran Toko</div></div>"
+            + "<div class=\"card stat\"><div class=\"k\"><span class=\"dot\" style=\"background:var(--ok)\"></span>Total Pemasukan</div><div class=\"v\">"
+            + rp(r.totalPemasukan()) + "</div><div class=\"n\">" + r.getPemasukan().size() + " Pemasukan</div></div>"
+            + "<div class=\"card stat\"><div class=\"k\"><span class=\"dot\" style=\"background:var(--out)\"></span>Total Pengeluaran</div><div class=\"v\">"
+            + rp(r.totalPengeluaran()) + "</div><div class=\"n\">" + r.getPengeluaran().size() + " Pengeluaran</div></div></div>"
+            + "<div class=\"grid g-main\" style=\"margin-top:20px\"><div class=\"card\"><h2>Pemasukan Terakhir</h2><div class=\"sub\">Pemasukan yang Telah Dicatat</div>"
             + tabelTrx(terbaru, false, 3) + "</div>"
             + grafikMingguan(minggu) + "</div>"
             + bandingKemarin(minggu)
@@ -160,7 +160,7 @@ public final class Halaman {
         long total = 0;
         for (RekapKeuangan h : minggu) { maks = Math.max(maks, Math.abs(h.hitungLabaRugi())); total += h.hitungLabaRugi(); }
         double skala = 100.0 / maks;
-        StringBuilder b = new StringBuilder("<div class=\"card grafik\"><h2>Laba rugi 7 hari terakhir</h2><div class=\"sub\">Tren laba harian toko</div><div class=\"gf-bars\">");
+        StringBuilder b = new StringBuilder("<div class=\"card grafik\"><h2>Laba/Rugi selama 7 Hari Terakhir</h2><div class=\"sub\">Tren Laba/Rugi Harian Toko</div><div class=\"gf-bars\">");
         for (int i = 0; i < minggu.size(); i++) {
             RekapKeuangan h = minggu.get(i);
             long v = h.hitungLabaRugi();
@@ -219,7 +219,7 @@ public final class Halaman {
         boolean salah = galat != null;
         StringBuilder b = new StringBuilder("<form class=\"card\" method=\"post\" action=\"/transaksi\" autocomplete=\"off\">");
         b.append(csrf(s)).append("<input type=\"hidden\" name=\"aksi\" value=\"simpan\">")
-         .append("<h2>Data pemasukan</h2><div class=\"grid g4\" style=\"margin-bottom:20px\">")
+         .append("<h2>Data Pemasukan</h2><div class=\"grid g4\" style=\"margin-bottom:20px\">")
          .append("<div class=\"field\"><label>ID Pemasukan</label><div class=\"inp ro\">").append(e(Pemasukan.idUntuk(Waktu.hariIni()))).append("</div></div>")
          .append("<div class=\"field\"><label>Nomor</label><div class=\"inp ro\">").append(nomorBaru).append("</div></div>")
          .append("<div class=\"field\"><label>Tanggal</label><div class=\"inp ro\">").append(Waktu.slash(Waktu.hariIni())).append("</div></div>")
@@ -232,7 +232,7 @@ public final class Halaman {
          .append("<div class=\"hint").append(salah ? " err" : "").append("\">").append(salah ? e(galat) : "").append("</div></div>")
          .append("<div class=\"actions\"><button class=\"btn p\" type=\"submit\">").append(ikon("check", 18)).append("Simpan</button>")
          .append("<a class=\"btn g\" href=\"/transaksi\">Batal</a></div></form>")
-         .append("<div class=\"card\" style=\"margin-top:20px\"><h2>Pemasukan hari ini</h2>")
+         .append("<div class=\"card\" style=\"margin-top:20px\"><h2>Pemasukan Hari Ini</h2>")
          .append(tabelTrx(hariIni, true, Integer.MAX_VALUE)).append("</div>").append(popup(s, false));
         return kerangka(s, "transaksi", "Catat Pemasukan", "Catat Uang yang Masuk", chipHariIni(), null, b.toString());
     }
@@ -246,7 +246,7 @@ public final class Halaman {
         String idTampil = jenis == JenisPengeluaran.PRIBADI ? idPribadi : idToko;
         StringBuilder b = new StringBuilder("<form class=\"card\" method=\"post\" action=\"/pengeluaran\" autocomplete=\"off\">");
         b.append(csrf(s)).append("<input type=\"hidden\" name=\"aksi\" value=\"simpan\">")
-         .append("<h2>Data pengeluaran</h2><div class=\"grid g4\" style=\"margin-bottom:20px\">")
+         .append("<h2>Data Pengeluaran</h2><div class=\"grid g4\" style=\"margin-bottom:20px\">")
          .append("<div class=\"field\"><label>ID Pengeluaran</label><div class=\"inp ro\" id=\"id-pengeluaran\" data-id-toko=\"").append(e(idToko))
          .append("\" data-id-pribadi=\"").append(e(idPribadi)).append("\">").append(e(idTampil)).append("</div></div>")
          .append("<div class=\"field\"><label>Nomor</label><div class=\"inp ro\">").append(nomorBaru).append("</div></div>")
@@ -264,7 +264,7 @@ public final class Halaman {
          .append("<div class=\"hint err\">").append(salah ? e(galat) : "").append("</div></div>")
          .append("<div class=\"actions\"><button class=\"btn p\" type=\"submit\">").append(ikon("check", 18)).append("Simpan</button>")
          .append("<a class=\"btn g\" href=\"/pengeluaran\">Batal</a></div></form>")
-         .append("<div class=\"card\" style=\"margin-top:20px\"><h2>Pengeluaran hari ini</h2><div class=\"sub\">Total ").append(rp(toko + pribadi)).append(" dari ")
+         .append("<div class=\"card\" style=\"margin-top:20px\"><h2>Pengeluaran Hari Ini</h2><div class=\"sub\">Total ").append(rp(toko + pribadi)).append(" dari ")
          .append(hariIni.getPengeluaran().size()).append(" pengeluaran &middot; Toko ").append(rp(toko)).append(" &middot; Pribadi ").append(rp(pribadi))
          .append("</div><table class=\"t-pgl\"><tr><th>ID Pengeluaran</th><th>Nomor</th><th>Jenis</th><th>Keterangan</th><th class=\"r\">Nominal</th><th class=\"aksi\"></th></tr>");
         if (hariIni.getPengeluaran().isEmpty()) { b.append(kosong(6, "Belum ada pengeluaran hari ini")); }
@@ -368,18 +368,18 @@ public final class Halaman {
          .append(untung ? "&#9650; Untung" : "&#9660; Rugi").append("</span></div>")
          .append("<div class=\"lr-angka\" style=\"color:").append(untung ? "#FFFFFF" : "#FFB4A2").append("\">").append(rpLaba(laba)).append("</div>")
          .append("<div class=\"lr-ket\">Total pemasukan dikurangi pengeluaran toko. Pengeluaran pribadi tidak dihitung sebagai biaya usaha.</div></div>")
-         .append("<div class=\"card\"><h2>Rincian perhitungan</h2><div class=\"stack\" style=\"gap:14px;margin-top:10px\">")
-         .append("<div class=\"row2\"><span>Total pemasukan <span style=\"color:var(--muted)\">(").append(r.getPemasukan().size())
+         .append("<div class=\"card\"><h2>Rincian Perhitungan</h2><div class=\"stack\" style=\"gap:14px;margin-top:10px\">")
+         .append("<div class=\"row2\"><span>Total Pemasukan <span style=\"color:var(--muted)\">(").append(r.getPemasukan().size())
          .append(" transaksi)</span></span><b class=\"pos\">").append(rp(masuk)).append("</b></div>")
-         .append("<div class=\"row2\"><span>Pengeluaran toko <span style=\"color:var(--muted)\">(").append(r.jumlahPengeluaran(JenisPengeluaran.TOKO))
+         .append("<div class=\"row2\"><span>Pengeluaran Toko <span style=\"color:var(--muted)\">(").append(r.jumlahPengeluaran(JenisPengeluaran.TOKO))
          .append(" pengeluaran)</span></span><b class=\"neg\">&minus; ").append(rp(toko)).append("</b></div>")
          .append("<div class=\"luar\"><div class=\"luar-j\">DI LUAR LABA RUGI</div>")
-         .append("<div class=\"row2\"><span>Pengeluaran pribadi <span style=\"color:var(--muted)\">(").append(r.jumlahPengeluaran(JenisPengeluaran.PRIBADI))
+         .append("<div class=\"row2\"><span>Pengeluaran Pribadi <span style=\"color:var(--muted)\">(").append(r.jumlahPengeluaran(JenisPengeluaran.PRIBADI))
          .append(")</span></span><b class=\"neg\">&minus; ").append(rp(pribadi)).append("</b></div>")
-         .append("<div class=\"row2\" style=\"margin:0\"><span>Sisa uang setelah pengeluaran pribadi</span><b>").append(rpLaba(sisa)).append("</b></div></div>")
+         .append("<div class=\"row2\" style=\"margin:0\"><span>Sisa Uang Setelah Pengeluaran Pribadi</span><b>").append(rpLaba(sisa)).append("</b></div></div>")
          .append("</div></div></div>")
          .append(barEkspor(r.getTanggal(), tahun));
-        return kerangka(s, "rekap", "Rekap Keuangan", "Rincian pemasukan, pengeluaran, dan laba rugi pada tanggal terpilih",
+        return kerangka(s, "rekap", "Rekap Keuangan", "Rincian Pemasukan, Pengeluaran, dan Laba/Rugi pada Tanggal Terpilih",
                 chipTanggal("/rekap", r.getTanggal()), null, b.toString());
     }
 
