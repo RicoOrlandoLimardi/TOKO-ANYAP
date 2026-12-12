@@ -113,7 +113,7 @@ public final class Halaman {
     private static String barisTrx(Pemasukan t, boolean lengkap) {
         return "<tr><td><b>" + e(t.getIdTransaksi()) + "</b></td><td>" + t.getNomor() + "</td><td>" + Waktu.jam(t.getWaktu()) + "</td>"
              + "<td>" + e(t.getKeterangan()) + "</td>"
-             + "<td class=\"r m\">" + rp(t.getNominal()) + "</td>"
+             + "<td class=\"m\">" + rp(t.getNominal()) + "</td>"
              + (lengkap ? "<td class=\"aksi\">" + tombolAksi("transaksi", t.getIdTransaksi(), t.getNomor(), "waktu", Waktu.jam(t.getWaktu()),
                  "nominal", String.valueOf(t.getNominal()), "rp", rp(t.getNominal()), "ket", t.getKeterangan()) + "</td>" : "") + "</tr>";
     }
@@ -121,7 +121,7 @@ public final class Halaman {
     /** lengkap = halaman Catat Transaksi (dengan Keterangan dan tombol Edit/Hapus); tidak lengkap = ringkas di Beranda. */
     private static String tabelTrx(List<Pemasukan> daftar, boolean lengkap, int maks) {
         StringBuilder b = new StringBuilder("<table class=\"t-trx" + (lengkap ? "" : " ringkas") + "\"><tr><th>ID Pemasukan</th><th>Nomor</th><th>Waktu</th>"
-            + "<th>Keterangan</th><th class=\"r\">Uang diterima</th>" + (lengkap ? "<th class=\"aksi\"></th>" : "") + "</tr>");
+            + "<th>Keterangan</th><th>Uang diterima</th>" + (lengkap ? "<th class=\"aksi\"></th>" : "") + "</tr>");
         if (daftar.isEmpty()) { b.append(kosong(lengkap ? 6 : 5, "Belum ada pemasukan hari ini")); }
         for (int i = 0; i < daftar.size() && i < maks; i++) { b.append(barisTrx(daftar.get(i), lengkap)); }
         return b.append("</table>").toString();
@@ -217,6 +217,8 @@ public final class Halaman {
     /* -------------------------------------------------------- transaksi */
     public static String transaksi(Sesi s, int nomorBaru, List<Pemasukan> hariIni, String uang, String ket, String galat) {
         boolean salah = galat != null;
+        boolean uangKosong = salah && Uang.baca(uang) <= 0, ketKosong = salah && ket.trim().isEmpty();
+        boolean wajib = uangKosong || ketKosong;
         StringBuilder b = new StringBuilder("<form class=\"card\" method=\"post\" action=\"/transaksi\" autocomplete=\"off\">");
         b.append(csrf(s)).append("<input type=\"hidden\" name=\"aksi\" value=\"simpan\">")
          .append("<h2>Data Pemasukan</h2><div class=\"grid g4\" style=\"margin-bottom:20px\">")
@@ -229,11 +231,12 @@ public final class Halaman {
          .append(e(uang)).append("\" autofocus></div></div>")
          .append("<div class=\"field\"><label for=\"ket\">Keterangan</label><div class=\"inp").append(salah && ket.trim().isEmpty() ? " err" : "")
          .append("\"><input id=\"ket\" name=\"keterangan\" maxlength=\"80\" placeholder=\"Contoh: Pesanan brownies Bu Sari\" value=\"").append(e(ket)).append("\"></div>")
-         .append("<div class=\"hint").append(salah ? " err" : "").append("\">").append(salah ? e(galat) : "").append("</div></div>")
+         .append("<div class=\"hint").append(salah ? " err" : "").append("\">").append(salah && !wajib ? e(galat) : "").append("</div></div>")
          .append("<div class=\"actions\"><button class=\"btn p\" type=\"submit\">").append(ikon("check", 18)).append("Simpan</button>")
          .append("<a class=\"btn g\" href=\"/transaksi\">Batal</a></div></form>")
          .append("<div class=\"card\" style=\"margin-top:20px\"><h2>Pemasukan Hari Ini</h2>")
-         .append(tabelTrx(hariIni, true, Integer.MAX_VALUE)).append("</div>").append(popup(s, false));
+         .append(tabelTrx(hariIni, true, Integer.MAX_VALUE)).append("</div>").append(popup(s, false))
+         .append(wajib ? popupWajib(uangKosong, ketKosong, "Uang", ketKosong ? "ket" : "uang") : "");
         return kerangka(s, "transaksi", "Catat Pemasukan", "Catat Uang yang Masuk", chipHariIni(), null, b.toString());
     }
 
@@ -241,6 +244,8 @@ public final class Halaman {
     public static String pengeluaran(Sesi s, int nomorBaru, JenisPengeluaran jenis, RekapKeuangan hariIni,
                                      String nominal, String keterangan, String galat) {
         boolean salah = galat != null;
+        boolean uangKosong = salah && Uang.baca(nominal) <= 0, ketKosong = salah && keterangan.trim().isEmpty();
+        boolean wajib = uangKosong || ketKosong;
         long toko = hariIni.totalPengeluaranToko(), pribadi = hariIni.totalPengeluaranPribadi();
         String idToko = JenisPengeluaran.TOKO.idUntuk(Waktu.hariIni()), idPribadi = JenisPengeluaran.PRIBADI.idUntuk(Waktu.hariIni());
         String idTampil = jenis == JenisPengeluaran.PRIBADI ? idPribadi : idToko;
@@ -261,22 +266,33 @@ public final class Halaman {
          .append("\"><span class=\"pre\">Rp</span><input id=\"nominal\" name=\"nominal\" inputmode=\"numeric\" placeholder=\"0\" data-rupiah value=\"").append(e(nominal)).append("\" autofocus></div></div>")
          .append("<div class=\"field\"><label for=\"ket\">Keterangan</label><div class=\"inp").append(salah && keterangan.trim().isEmpty() ? " err" : "")
          .append("\"><input id=\"ket\" name=\"keterangan\" maxlength=\"80\" placeholder=\"Contoh: Beli plastik kresek\" value=\"").append(e(keterangan)).append("\"></div>")
-         .append("<div class=\"hint err\">").append(salah ? e(galat) : "").append("</div></div>")
+         .append("<div class=\"hint err\">").append(salah && !wajib ? e(galat) : "").append("</div></div>")
          .append("<div class=\"actions\"><button class=\"btn p\" type=\"submit\">").append(ikon("check", 18)).append("Simpan</button>")
          .append("<a class=\"btn g\" href=\"/pengeluaran\">Batal</a></div></form>")
          .append("<div class=\"card\" style=\"margin-top:20px\"><h2>Pengeluaran Hari Ini</h2><div class=\"sub\">Total ").append(rp(toko + pribadi)).append(" dari ")
          .append(hariIni.getPengeluaran().size()).append(" pengeluaran &middot; Toko ").append(rp(toko)).append(" &middot; Pribadi ").append(rp(pribadi))
-         .append("</div><table class=\"t-pgl\"><tr><th>ID Pengeluaran</th><th>Nomor</th><th>Jenis</th><th>Keterangan</th><th class=\"r\">Nominal</th><th class=\"aksi\"></th></tr>");
+         .append("</div><table class=\"t-pgl\"><tr><th>ID Pengeluaran</th><th>Nomor</th><th>Jenis</th><th>Keterangan</th><th>Nominal</th><th class=\"aksi\"></th></tr>");
         if (hariIni.getPengeluaran().isEmpty()) { b.append(kosong(6, "Belum ada pengeluaran hari ini")); }
         for (Pengeluaran p : hariIni.getPengeluaran()) {
             b.append("<tr><td><b>").append(e(p.getIdPengeluaran())).append("</b></td><td>").append(p.getNomor()).append("</td><td>").append(pilJenis(p.getJenis())).append("</td><td>")
-             .append(e(p.getKeterangan())).append("</td><td class=\"r m\">").append(rp(p.getNominal())).append("</td><td class=\"aksi\">")
+             .append(e(p.getKeterangan())).append("</td><td class=\"m\">").append(rp(p.getNominal())).append("</td><td class=\"aksi\">")
              .append(tombolAksi("pengeluaran", p.getIdPengeluaran(), p.getNomor(), "jenis", p.getJenis().getNama(), "nominal", String.valueOf(p.getNominal()),
                  "rp", rp(p.getNominal()), "ket", p.getKeterangan())).append("</td></tr>");
         }
-        b.append("</table></div>").append(popup(s, true));
+        b.append("</table></div>").append(popup(s, true)).append(wajib ? popupWajib(uangKosong, ketKosong, "Nominal", ketKosong ? "ket" : "nominal") : "");
         // Kesalahan isian sudah tampil di bawah kolom; tidak perlu toast kedua.
         return kerangka(s, "pengeluaran", "Catat Pengeluaran", "Catat Uang yang Dikeluarkan untuk Keperluan Toko dan Keperluan Pribadi", chipHariIni(), null, b.toString());
+    }
+
+    /** Popup kecil (gaya Edit/Hapus) saat isian wajib belum diisi. idFokus = kolom yang disorot setelah popup ditutup. */
+    private static String popupWajib(boolean uangKosong, boolean ketKosong, String namaUang, String idFokus) {
+        String judul, isi;
+        if (uangKosong && ketKosong) { judul = "Isian belum lengkap"; isi = namaUang + " dan keterangan wajib diisi sebelum disimpan."; }
+        else if (ketKosong) { judul = "Keterangan belum diisi"; isi = "Isi keterangan lebih dulu, lalu simpan lagi."; }
+        else { judul = namaUang + " belum diisi"; isi = "Isi " + namaUang.toLowerCase() + " lebih dulu, lalu simpan lagi."; }
+        return "<div class=\"pop-ov\" id=\"ov-wajib\" data-fokus=\"" + idFokus + "\"><div class=\"pop c\" role=\"alertdialog\" aria-modal=\"true\" aria-labelledby=\"jud-wajib\">"
+            + "<div class=\"pop-ic\">!</div><h3 id=\"jud-wajib\">" + judul + "</h3><div class=\"pop-s\" style=\"margin-bottom:0\">" + isi + "</div>"
+            + "<div class=\"pop-btns\"><button type=\"button\" class=\"pop-bt p\" data-tutup-wajib>Oke</button></div></div></div>";
     }
 
     private static String pilJenis(JenisPengeluaran j) {
@@ -289,7 +305,7 @@ public final class Halaman {
         String url = pengeluaran ? "/pengeluaran" : "/transaksi";
         String objek = pengeluaran ? "pengeluaran" : "transaksi";
         String nm = pengeluaran ? "Pengeluaran" : "Transaksi";
-        String tinggi = "style=\"height:560px\"";
+        String tinggi = "style=\"height:488px\"";
         String tgl = e(Waktu.slash(Waktu.hariIni()));
         StringBuilder b = new StringBuilder();
         // ---- popup ubah
@@ -344,25 +360,25 @@ public final class Halaman {
     public static String rekap(Sesi s, RekapKeuangan r, List<Integer> tahun) {
         StringBuilder b = new StringBuilder("<div class=\"grid g2 rekap\">");
         b.append("<div class=\"card\"><h2 class=\"judul-dot\" style=\"margin:0 0 12px\"><span class=\"dot\" style=\"background:var(--ok)\"></span>Pemasukan</h2>")
-         .append("<div class=\"tbl-scroll\"><table class=\"t-masuk\"><tr><th>ID Pemasukan</th><th>No</th><th>Waktu</th><th>Keterangan</th><th class=\"r\">Nominal</th></tr>");
+         .append("<div class=\"tbl-scroll\"><table class=\"t-masuk\"><tr><th>ID Pemasukan</th><th>No</th><th>Waktu</th><th>Keterangan</th><th>Nominal</th></tr>");
         if (r.getPemasukan().isEmpty()) { b.append(kosong(5, "Tidak ada pemasukan pada tanggal ini")); }
         for (Pemasukan t : r.getPemasukan()) {
             b.append("<tr><td><b>").append(e(t.getIdTransaksi())).append("</b></td><td>").append(t.getNomor()).append("</td><td>").append(Waktu.jam(t.getWaktu()))
-             .append("</td><td>").append(e(t.getKeterangan())).append("</td><td class=\"r m\">").append(rp(t.getNominal())).append("</td></tr>");
+             .append("</td><td>").append(e(t.getKeterangan())).append("</td><td class=\"m\">").append(rp(t.getNominal())).append("</td></tr>");
         }
         b.append("</table></div></div><div class=\"card\"><h2 class=\"judul-dot\" style=\"margin:0 0 12px\"><span class=\"dot\" style=\"background:var(--out)\"></span>Pengeluaran</h2>")
-         .append("<div class=\"tbl-scroll\"><table class=\"t-keluar\"><tr><th>ID Pengeluaran</th><th>No</th><th>Jenis</th><th>Keterangan</th><th class=\"r\">Nominal</th></tr>");
+         .append("<div class=\"tbl-scroll\"><table class=\"t-keluar\"><tr><th>ID Pengeluaran</th><th>No</th><th>Jenis</th><th>Keterangan</th><th>Nominal</th></tr>");
         if (r.getPengeluaran().isEmpty()) { b.append(kosong(5, "Tidak ada pengeluaran pada tanggal ini")); }
         for (Pengeluaran p : r.getPengeluaran()) {
             b.append("<tr><td><b>").append(e(p.getIdPengeluaran())).append("</b></td><td>").append(p.getNomor()).append("</td><td>").append(pilJenis(p.getJenis()))
-             .append("</td><td>").append(e(p.getKeterangan())).append("</td><td class=\"r m\">").append(rp(p.getNominal())).append("</td></tr>");
+             .append("</td><td>").append(e(p.getKeterangan())).append("</td><td class=\"m\">").append(rp(p.getNominal())).append("</td></tr>");
         }
         b.append("</table></div></div></div>");
 
         long masuk = r.totalPemasukan(), toko = r.totalPengeluaranToko(), pribadi = r.totalPengeluaranPribadi();
         long laba = r.hitungLabaRugi(), sisa = r.sisaSetelahPribadi();
         boolean untung = laba > 0;
-        b.append("<div class=\"grid g-form\" style=\"margin-top:20px;align-items:stretch;grid-template-columns:1fr 1fr\">")
+        b.append("<div class=\"grid g-form\" style=\"margin-top:20px;align-items:stretch;grid-template-columns:1.18fr 1fr\">")
          .append("<div class=\"card dark lr\"><div class=\"lr-atas\"><div class=\"k2\" style=\"letter-spacing:.1em;font-size:14px\">")
          .append(laba >= 0 ? "LABA HARI INI" : "RUGI HARI INI").append("</div><span class=\"status ").append(untung ? "untung" : laba < 0 ? "rugi" : "").append("\">")
          .append(untung ? "&#9650; Untung" : laba < 0 ? "&#9660; Rugi": "").append("</span></div>")
