@@ -548,7 +548,25 @@ button.kal-t:hover{background:#f6ecd2}
 .t-trx.ringkas th:nth-child(1){width:136px}.t-trx.ringkas th:nth-child(5){width:96px}
 
 /* ===== Rekap: tabel bisa di-scroll kalau data lebih dari 6 baris (judul kolom tetap terlihat) ===== */
-.rekap .tbl-scroll{max-height:280px;overflow-y:auto;overflow-x:hidden}
+.rekap .tbl-scroll{overflow:visible}
 .rekap .tbl-scroll th{position:sticky;top:0;z-index:1;background:var(--card)}
 .rekap .tbl-scroll{scrollbar-width:none;-ms-overflow-style:none}
 .rekap .tbl-scroll::-webkit-scrollbar{display:none}
+
+/* ===== Popup Edit/Hapus lebih ringkas ===== */
+.pop{padding:24px 28px 22px}
+.pop-s{margin-bottom:14px}
+.pop-btns{padding-top:14px}
+.pop.c .pop-btns{margin-top:16px}
+.pop-i{height:42px}
+.pop-f{margin-bottom:10px}
+
+/* ===== Rekap: halaman per 5 baris ===== */
+.pager{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.pg-info{font-size:13px;color:var(--muted);white-space:nowrap}
+.pg-btns{display:flex;gap:6px;align-items:center}
+.pg-b{min-width:34px;height:34px;padding:0 8px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--navy);font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.pg-b:hover:not(:disabled){border-color:var(--orange)}
+.pg-b.on{background:linear-gradient(180deg,var(--gold2),var(--orange));border-color:var(--orange);box-shadow:0 2px 0 #D88E2A}
+.pg-b:disabled{opacity:.4;cursor:default}
+.pg-dot{color:var(--muted);padding:0 2px}
