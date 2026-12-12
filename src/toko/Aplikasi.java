@@ -266,20 +266,23 @@ public class Aplikasi {
             if (aksi.equals("ubah")) {
                 int no = nomor(r.f("nomor"));
                 long n = Uang.baca(r.f("uang"));
+                String ketUbah = ket(r.f("keterangan"));
                 if (n <= 0) { r.sesi.setPesan("Uang dari pelanggan harus lebih dari 0.", true); }
+                else if (ketUbah.isEmpty()) { r.sesi.setPesan("Keterangan wajib diisi.", true); }
                 else if (n > Uang.MAKS) { r.sesi.setPesan("Nominal terlalu besar.", true); }
-                else if (db.ubahTransaksi(no, n, ket(r.f("keterangan")), Waktu.hariIni())) { r.sesi.setPesan(id + " nomor " + no + " diubah menjadi " + Uang.rupiah(n), false); }
+                else if (db.ubahTransaksi(no, n, ketUbah, Waktu.hariIni())) { r.sesi.setPesan(id + " nomor " + no + " diubah menjadi " + Uang.rupiah(n), false); }
                 else { r.sesi.setPesan("Data tidak ditemukan atau bukan data hari ini.", true); }
                 alihkan(r, "/transaksi");
                 return;
             }
             if (aksi.equals("simpan")) {
                 long n = Uang.baca(r.f("uang"));
+                String ket = ket(r.f("keterangan"));
                 String galat = null;
-                if (n <= 0) { galat = "Uang dari pelanggan harus lebih dari 0."; }
+                if (n <= 0 || ket.isEmpty()) { galat = "Uang dan keterangan wajib diisi."; }
                 else if (n > Uang.MAKS) { galat = "Nominal terlalu besar."; }
                 if (galat != null) { tampilTransaksi(r, r.f("uang"), r.f("keterangan"), galat); return; }
-                Pemasukan p = r.sesi.user.catatTransaksi(db, n, ket(r.f("keterangan")));
+                Pemasukan p = r.sesi.user.catatTransaksi(db, n, ket);
                 r.sesi.setPesan(p.getIdTransaksi() + " nomor " + p.getNomor() + " tersimpan: " + Uang.rupiah(n), false);
                 alihkan(r, "/transaksi");
                 return;
