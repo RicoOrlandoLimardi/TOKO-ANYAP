@@ -522,3 +522,33 @@ button.kal-t:hover{background:#f6ecd2}
 .kal .kal-d{height:auto;min-height:0}
 .kal .kal-f{margin-top:auto}
 .g3e .stat .v{font-size:23px}
+
+
+/* ===== Perbaikan: Keterangan di Beranda dan Rekap, ukuran tabel disamakan ===== */
+.grid.rekap{grid-template-columns:1fr 1fr}
+.rekap .t-masuk th:nth-child(1),.rekap .t-keluar th:nth-child(1){width:138px}
+.rekap .t-masuk th:nth-child(2),.rekap .t-keluar th:nth-child(2){width:42px}
+.rekap .t-masuk th:nth-child(3),.rekap .t-keluar th:nth-child(3){width:80px}
+.rekap .t-masuk th:nth-child(4),.rekap .t-keluar th:nth-child(4){width:auto}
+.rekap .t-masuk th:nth-child(5),.rekap .t-keluar th:nth-child(5){width:100px}
+.rekap .t-masuk td:nth-child(4),.rekap .t-keluar td:nth-child(4){overflow:hidden;text-overflow:ellipsis}
+.rekap .t-masuk,.rekap .t-keluar{width:100%}
+.t-trx.ringkas th:nth-child(1){width:140px}.t-trx.ringkas th:nth-child(2){width:72px}.t-trx.ringkas th:nth-child(3){width:78px}
+.t-trx.ringkas th:nth-child(4){width:auto}.t-trx.ringkas th:nth-child(5){width:120px}
+.t-trx.ringkas td:nth-child(4){overflow:hidden;text-overflow:ellipsis}
+.g-main{align-items:stretch}
+.g-main > .card{min-height:332px}
+.g-main .card:has(.t-trx),.grafik{min-height:332px}
+
+/* ===== Ukuran disamakan: Beranda (Pemasukan Terakhir = Grafik) ===== */
+.g-main{grid-template-columns:1fr 1fr}
+.t-trx.ringkas th:nth-child(1){width:112px}.t-trx.ringkas th:nth-child(2){width:62px}.t-trx.ringkas th:nth-child(3){width:68px}
+.t-trx.ringkas th:nth-child(4){width:auto}.t-trx.ringkas th:nth-child(5){width:104px}
+.t-trx.ringkas th,.t-trx.ringkas td{padding-left:6px;padding-right:6px}
+.t-trx.ringkas th:nth-child(1){width:136px}.t-trx.ringkas th:nth-child(5){width:96px}
+
+/* ===== Rekap: tabel bisa di-scroll kalau data lebih dari 6 baris (judul kolom tetap terlihat) ===== */
+.rekap .tbl-scroll{max-height:280px;overflow-y:auto;overflow-x:hidden}
+.rekap .tbl-scroll th{position:sticky;top:0;z-index:1;background:var(--card)}
+.rekap .tbl-scroll{scrollbar-width:none;-ms-overflow-style:none}
+.rekap .tbl-scroll::-webkit-scrollbar{display:none}
