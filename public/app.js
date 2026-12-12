@@ -122,7 +122,7 @@
       popupAktif = kotak;
       document.body.classList.add('pop-buka');
       var fokus = kotak.querySelector('[data-masuk]') || kotak.querySelector('.pop-bt[type=submit]');
-      if (fokus) { fokus.focus(); if (fokus.select) { fokus.select(); } }
+      if (fokus) { fokus.focus(); if (fokus.setSelectionRange) { var n = fokus.value.length; fokus.setSelectionRange(n, n); } }   /* kursor di ujung kanan isi, tanpa blok */
       return;
     }
     if (ev.target.closest && ev.target.closest('[data-tutup]')) { tutupPopup(); return; }
@@ -209,4 +209,59 @@
   });
   document.addEventListener('click', function () { tutupDd(null); });
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { tutupDd(null); } });
+})();
+
+/* Popup "isian belum diisi": ditutup lewat tombol, klik latar, atau Esc; lalu kolom yang kosong difokuskan. */
+(function () {
+  var ov = document.getElementById('ov-wajib');
+  if (!ov) { return; }
+  var tutup = function () {
+    if (ov.hidden) { return; }
+    ov.hidden = true;
+    var el = document.getElementById(ov.getAttribute('data-fokus'));
+    if (el) { el.focus(); }
+  };
+  ov.addEventListener('click', function (ev) { if (ev.target === ov || (ev.target.closest && ev.target.closest('[data-tutup-wajib]'))) { tutup(); } });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' || ev.key === 'Enter') { if (!ov.hidden) { ev.preventDefault(); tutup(); } } });
+  var b = ov.querySelector('[data-tutup-wajib]'); if (b) { b.focus(); }
+})();
+
+/* Rekap: tabel Pemasukan dan Pengeluaran dibagi per halaman, maksimal 5 baris tiap halaman. */
+(function () {
+  var PER = 5;
+  document.querySelectorAll('.rekap .tbl-scroll').forEach(function (wrap) {
+    var tabel = wrap.querySelector('table');
+    if (!tabel) { return; }
+    var baris = Array.prototype.slice.call(tabel.querySelectorAll('tr')).filter(function (tr) { return !tr.querySelector('th') && !tr.querySelector('td.empty'); });
+    if (baris.length <= PER) { return; }
+    var total = Math.ceil(baris.length / PER), hal = 1;
+    var bar = document.createElement('div'); bar.className = 'pager';
+    wrap.parentNode.insertBefore(bar, wrap.nextSibling);
+    var tinggiAwal = 0;
+    var tombol = function (teks, p, kls, mati) {
+      return '<button type="button" class="pg-b' + (kls ? ' ' + kls : '') + '" data-p="' + p + '"' + (mati ? ' disabled' : '') + '>' + teks + '</button>';
+    };
+    var gambar = function () {
+      baris.forEach(function (tr, i) { tr.hidden = !(i >= (hal - 1) * PER && i < hal * PER); });
+      var dari = (hal - 1) * PER + 1, sampai = Math.min(hal * PER, baris.length);
+      var h = tombol('&#8249;', hal - 1, '', hal === 1);
+      var tampil = [];
+      for (var p = 1; p <= total; p++) { if (p === 1 || p === total || Math.abs(p - hal) <= 1) { tampil.push(p); } }
+      var sebelum = 0;
+      tampil.forEach(function (p) {
+        if (sebelum && p - sebelum > 1) { h += '<span class="pg-dot">&hellip;</span>'; }
+        h += tombol(p, p, p === hal ? 'on' : '', false); sebelum = p;
+      });
+      h += tombol('&#8250;', hal + 1, '', hal === total);
+      bar.innerHTML = '<span class="pg-info">' + dari + '&ndash;' + sampai + ' dari ' + baris.length + '</span><div class="pg-btns">' + h + '</div>';
+    };
+    bar.addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('[data-p]') : null;
+      if (!b || b.disabled) { return; }
+      hal = Math.max(1, Math.min(total, +b.getAttribute('data-p')));
+      gambar();
+    });
+    gambar();
+    wrap.style.minHeight = wrap.offsetHeight + 'px';   /* tinggi tetap walau halaman terakhir lebih pendek */
+  });
 })();
